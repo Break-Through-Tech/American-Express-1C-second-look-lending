@@ -143,17 +143,25 @@ function Settings({ settings, primaryRun, secondLookRun, onSave }) {
   const set = (key, value) => setForm({ ...form, [key]: value })
   const [open, setOpen] = useState(false)
 
+  // The plain-English steps stay on top; when settings are open they follow the edited values
+  const shown = open ? form : settings
+  const steps = (
+    <>
+      <h2>How it decides</h2>
+      <ol style={{ paddingLeft: 18, lineHeight: 1.7, margin: '4px 0 10px' }}>
+        <li>Primary model ({settings.model_source === 'team' ? 'logistic regression' : primaryRun?.name || '—'}) approves
+          under <strong>{percent(shown.primary_cutoff, 0)}</strong> risk.</li>
+        <li>Its declines get a <strong>second look</strong>{settings.model_source === 'team' ? ' (calibrated LightGBM, refitted every week)' : ''},
+          which approves under <strong>20%</strong>.</li>
+        <li>Second-look declines within <strong>{(shown.review_band * 100).toFixed(0)} points</strong> of the cut-off go to a person.</li>
+      </ol>
+    </>
+  )
+
   if (!open) {
     return (
       <div className="card">
-        <h2>How it decides</h2>
-        <ol style={{ paddingLeft: 18, lineHeight: 1.7, margin: '4px 0 10px' }}>
-          <li>Primary model ({settings.model_source === 'team' ? 'logistic regression' : primaryRun?.name || '—'}) approves
-            under <strong>{percent(settings.primary_cutoff, 0)}</strong> risk.</li>
-          <li>Its declines get a <strong>second look</strong>{settings.model_source === 'team' ? ' (calibrated LightGBM, refitted every week)' : ''},
-            which approves under <strong>20%</strong>.</li>
-          <li>Second-look declines within <strong>{(settings.review_band * 100).toFixed(0)} points</strong> of the cut-off go to a person.</li>
-        </ol>
+        {steps}
         <button className="secondary chip" onClick={() => setOpen(true)}>Change settings</button>
       </div>
     )
@@ -161,7 +169,8 @@ function Settings({ settings, primaryRun, secondLookRun, onSave }) {
 
   return (
     <div className="card">
-      <h2>How cases are routed</h2>
+      {steps}
+      <h3 style={{ marginTop: 16 }}>Settings</h3>
       <div className="field" style={{ marginBottom: 12 }}>
         <span className="field-label">
           Sending primary declines to Second Look
