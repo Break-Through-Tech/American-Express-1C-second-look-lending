@@ -5,8 +5,8 @@ from datetime import datetime
 
 import pandas as pd
 
-from app import applicant, applications, config, features, storage
-from app.scoring import get_settings, primary_scores, second_look_scores, second_look_status
+from app import applicant, applications, config, features, storage, team_model
+from app.scoring import get_settings, primary_scores, second_look_scores, second_look_status, using_team_model
 
 DB_PATH = config.ARTIFACTS_DIR / "workflow.db"
 
@@ -58,8 +58,19 @@ def now():
 
 
 def reset():
-    """Start the pipeline over (clears all cases and the audit trail)."""
+    """Start the pipeline over (clears all cases, the audit trail and the team model's calibration history)."""
     DB_PATH.unlink(missing_ok=True)
+    team_model.reset()
+
+
+def processed_weeks():
+    """Batch weeks already through the pipeline: their outcomes count as known for recalibration."""
+    with connect() as conn:
+        return [r[0] for r in conn.execute("SELECT DISTINCT week FROM cases WHERE week BETWEEN 92 AND 107")]
+
+
+def team_second_look_scores(case_ids):
+    return team_model.second_look_scores(case_ids, processed_weeks())
 
 
 # Moving cases through the pipeline
@@ -67,6 +78,10 @@ def reset():
 def process_week(week, actor="system"):
     """Score one week of new applications with the primary model; in auto mode, run Second Look right after."""
     settings = get_settings()
+    calibration = None
+    if using_team_model():
+        # New week: refit the second-look calibration on the latest known outcomes before scoring it
+        calibration = team_model.recalibrate_for(week, [w for w in processed_weeks() if w != week])
     test = features.load_features("test")
     batch = test.loc[test["WEEK_NUM"] == week, ["case_id", "WEEK_NUM", "thin_file"]]
     batch = batch.assign(primary_pd=batch["case_id"].map(primary_scores()))
@@ -89,13 +104,15 @@ def process_week(week, actor="system"):
     declined = [r[0] for r in rows if r[3] == "awaiting_second_look"]
     if settings["mode"] == "auto" and declined:
         send_to_second_look(declined, actor="system (automatic routing)")
-    return {"week": week, "processed": len(rows), "declined_by_primary": len(declined), "mode": settings["mode"]}
+    return {"week": week, "processed": len(rows), "declined_by_primary": len(declined), "mode": settings["mode"],
+            "calibration": team_model.describe(calibration) if calibration else None}
 
 
 def send_to_second_look(case_ids=None, actor="business user"):
     """Run Second Look on waiting cases (all of them if no ids are given)."""
     settings = get_settings()
-    scores = second_look_scores()
+    team = using_team_model()
+    scores = None if team else second_look_scores()
     with connect() as conn:
         if case_ids:
             marks = ",".join("?" * len(case_ids))
@@ -103,6 +120,8 @@ def send_to_second_look(case_ids=None, actor="business user"):
                 f"SELECT case_id FROM cases WHERE status = 'awaiting_second_look' AND case_id IN ({marks})", case_ids)]
         else:
             waiting = [r[0] for r in conn.execute("SELECT case_id FROM cases WHERE status = 'awaiting_second_look'")]
+        if team:
+            scores = team_second_look_scores(waiting)
         stamp = now()
         updates, events = [], []
         for case_id in waiting:
@@ -285,7 +304,7 @@ def applicant_status(case_id):
     if primary.at[case_id] < settings["primary_cutoff"]:
         status = "approved_primary"
     else:
-        scores = second_look_scores()
+        scores = team_second_look_scores([case_id]) if using_team_model() else second_look_scores()
         status = second_look_status(scores.at[case_id, "pd_calibrated"], scores.at[case_id, "cutoff"], settings["review_band"])
     return {"status": status, "label": STATUSES[status], "in_pipeline": False, "approved_amount": None}
 

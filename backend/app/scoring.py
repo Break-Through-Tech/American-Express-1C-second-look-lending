@@ -2,7 +2,7 @@
 import joblib
 import numpy as np
 
-from app import analysis, config, storage
+from app import analysis, config, storage, team_model
 
 SETTINGS_PATH = config.ARTIFACTS_DIR / "workflow_settings.json"
 
@@ -10,11 +10,21 @@ DEFAULT_SETTINGS = {
     "mode": "auto",             # auto: primary declines go straight to Second Look; manual: they wait for a person
     "primary_cutoff": 0.20,     # the primary model approves when its risk is below this
     "review_band": 0.02,        # second-look declines this close to their cut-off go to a person (~260 a week)
+    # "team": the team's final models (logistic regression -> calibrated LightGBM, calibration refitted weekly);
+    # "app": the models trained inside this app. Falls back to "app" if the team scores haven't been exported.
+    "model_source": "team",
 }
 
 
 def get_settings():
-    return {**DEFAULT_SETTINGS, **(storage.read_json(SETTINGS_PATH) or {})}
+    settings = {**DEFAULT_SETTINGS, **(storage.read_json(SETTINGS_PATH) or {})}
+    if settings["model_source"] == "team" and not team_model.available():
+        settings["model_source"] = "app"
+    return settings
+
+
+def using_team_model():
+    return get_settings()["model_source"] == "team"
 
 
 def save_settings(changes):
@@ -25,6 +35,8 @@ def save_settings(changes):
 
 def primary_scores():
     """Raw risk of every incoming application from the primary model, by case_id."""
+    if using_team_model():
+        return team_model.primary_scores()
     run_id = storage.get_model_roles()["primary"]
     return storage.load_predictions(run_id, "test").set_index("case_id")["pd"]
 
