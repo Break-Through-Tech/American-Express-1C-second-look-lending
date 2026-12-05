@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../../api.js'
+import { DEMO_MODE } from '../../demo.js'
 import { ChartTooltip, ErrorBox, Legend, Stat } from '../../components/ui.jsx'
 import { count, percent } from '../../format.js'
 
@@ -89,7 +90,8 @@ function Content({ data }) {
         </div>
       </div>
 
-      <div className="card">
+      {!DEMO_MODE && (
+        <div className="card">
         <h2>Outcomes per week</h2>
         <Legend items={OUTCOMES.map(([, label, color]) => ({ label, color, box: true }))} />
         <div className="chart">
@@ -106,13 +108,22 @@ function Content({ data }) {
           </ResponsiveContainer>
         </div>
       </div>
+      )}
 
-      <div className="grid grid-2">
-        <RouteOutcomes outcomes={data.outcomes} />
-        <ReviewProgress waiting={n('in_review')} approved={n('approved_review')} declined={n('declined_review')} overrides={data.overrides} />
-      </div>
-
-      <FirstTimeShare counts={data.counts} thinCounts={data.thin_file_counts} />
+      {DEMO_MODE ? (
+        <div className="grid grid-2">
+          <RouteOutcomes outcomes={data.outcomes} />
+          <FirstTimeShare counts={data.counts} thinCounts={data.thin_file_counts} />
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-2">
+            <RouteOutcomes outcomes={data.outcomes} />
+            <ReviewProgress waiting={n('in_review')} approved={n('approved_review')} declined={n('declined_review')} overrides={data.overrides} />
+          </div>
+          <FirstTimeShare counts={data.counts} thinCounts={data.thin_file_counts} />
+        </>
+      )}
     </>
   )
 }
@@ -127,7 +138,7 @@ function onlineHint(data) {
 function Funnel({ total, rows }) {
   return (
     <div className="funnel">
-      {rows.map((row) => (
+      {rows.filter((row) => row.depth <= 1 || row.value > 0).map((row) => (
         <div className="funnel-row" key={row.label} style={{ paddingLeft: row.depth * 22 }}>
           <span className="funnel-label">{row.depth > 0 && <span className="funnel-branch" aria-hidden="true">↳ </span>}{row.label}</span>
           <div className="track"><div className="fill" style={{ width: `${(row.value / total) * 100}%`, background: row.color }} /></div>

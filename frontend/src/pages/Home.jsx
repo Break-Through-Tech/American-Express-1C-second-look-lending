@@ -46,7 +46,7 @@ export default function Home() {
         </p>
       </div>
 
-      <div className="role-grid">
+      <div className="role-grid" style={roles.length === 1 ? { gridTemplateColumns: 'minmax(0, 420px)', justifyContent: 'center' } : undefined}>
         {roles.map((role) => (
           <Link key={role.to} to={role.to} className="role-card" style={{ '--role': role.color }}>
             <span className="role-icon"><Icon name={role.icon} size={20} /></span>

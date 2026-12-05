@@ -82,9 +82,11 @@ export default function WorkQueue() {
             <button className={tab === 'in_review' ? 'active' : ''} onClick={() => setTab('in_review')}>
               Human review ({count(counts.in_review || 0)})
             </button>
-            <button className={tab === 'awaiting_second_look' ? 'active' : ''} onClick={() => setTab('awaiting_second_look')}>
-              Waiting for Second Look ({count(counts.awaiting_second_look || 0)})
-            </button>
+            {(summary.settings.mode !== 'auto' || counts.awaiting_second_look > 0) && (
+              <button className={tab === 'awaiting_second_look' ? 'active' : ''} onClick={() => setTab('awaiting_second_look')}>
+                Waiting for Second Look ({count(counts.awaiting_second_look || 0)})
+              </button>
+            )}
             <button className={tab === 'decided' ? 'active' : ''} onClick={() => setTab('decided')}>
               Decided by reviewers ({count((counts.approved_review || 0) + (counts.declined_review || 0))})
             </button>
@@ -101,8 +103,8 @@ export default function WorkQueue() {
           <SecondLookQueue key={summary.total} mode={summary.settings.mode} busy={busy}
             onSend={(ids) => run(() => api.sendToSecondLook(ids), (r) => sentMessage(r))} />
         )}
-        {tab === 'in_review' && <ReviewQueue key={`r${summary.total}`} status="in_review" />}
-        {tab === 'decided' && <ReviewQueue key={`d${summary.total}`} status="decided" />}
+        {tab === 'in_review' && <ReviewQueue key={`r${summary.total}`} status="in_review" weeks={summary.weeks} />}
+        {tab === 'decided' && <ReviewQueue key={`d${summary.total}`} status="decided" weeks={summary.weeks} />}
         {tab === 'online' && <OnlineApplications key={`o${summary.total}`} />}
       </div>
     </>
@@ -114,18 +116,19 @@ function Head() {
     <div className="page-head">
       <h1>Work queue</h1>
       <p>
-        Each application gets the <strong>primary model</strong> first. Declines go to <strong>Second Look</strong> —
-        automatically, or when you send them. Second Look declines that land just above the cut-off wait here for a
-        <strong> person</strong> to review; clearly risky ones are declined automatically.
+        Process a week of applications: the <strong>primary model</strong> decides first, its declines get a{' '}
+        <strong>second look</strong>, and cases just above the cut-off wait here for a <strong>person</strong>.
       </p>
     </div>
   )
 }
 
 function processedMessage(r) {
-  const routed = r.mode === 'auto' ? 'sent straight to Second Look' : 'waiting for you to send them to Second Look'
-  const refit = r.calibration ? ` ${r.calibration}.` : ''
-  return `Week ${r.week}: ${count(r.processed)} applications processed. ${count(r.declined_by_primary)} declined by the primary model, ${routed}.${refit}`
+  const routed = r.mode === 'auto' ? 'got a second look' : 'are waiting for you to send them to Second Look'
+  const refit = r.calibration_weeks
+    ? ` Before scoring, the second look was recalibrated on weeks ${r.calibration_weeks[0]}–${r.calibration_weeks[1]}.`
+    : ''
+  return `Week ${r.week}: ${count(r.processed)} applications. The primary model approved ${count(r.processed - r.declined_by_primary)}; the other ${count(r.declined_by_primary)} ${routed}.${refit} See the Dashboard for profit and the approval gap.`
 }
 
 function sentMessage(r) {
@@ -138,6 +141,23 @@ function Settings({ settings, primaryRun, secondLookRun, onSave }) {
   const [form, setForm] = useState(settings)
   useEffect(() => setForm(settings), [settings])
   const set = (key, value) => setForm({ ...form, [key]: value })
+  const [open, setOpen] = useState(false)
+
+  if (!open) {
+    return (
+      <div className="card">
+        <h2>How it decides</h2>
+        <ol style={{ paddingLeft: 18, lineHeight: 1.7, margin: '4px 0 10px' }}>
+          <li>Primary model ({settings.model_source === 'team' ? 'logistic regression' : primaryRun?.name || '—'}) approves
+            under <strong>{percent(settings.primary_cutoff, 0)}</strong> risk.</li>
+          <li>Its declines get a <strong>second look</strong>{settings.model_source === 'team' ? ' (calibrated LightGBM, refitted every week)' : ''},
+            which approves under <strong>20%</strong>.</li>
+          <li>Second-look declines within <strong>{(settings.review_band * 100).toFixed(0)} points</strong> of the cut-off go to a person.</li>
+        </ol>
+        <button className="secondary chip" onClick={() => setOpen(true)}>Change settings</button>
+      </div>
+    )
+  }
 
   return (
     <div className="card">
@@ -181,7 +201,10 @@ function Settings({ settings, primaryRun, secondLookRun, onSave }) {
           {' '}(set by the tech team on <Link to="/tech/models">Compare models</Link>).
         </p>
       )}
-      <button style={{ marginTop: 8 }} onClick={() => onSave(form)}>Save settings</button>
+      <div className="row" style={{ marginTop: 8 }}>
+        <button onClick={() => { onSave(form); setOpen(false) }}>Save settings</button>
+        <button className="secondary" onClick={() => { setForm(settings); setOpen(false) }}>Cancel</button>
+      </div>
     </div>
   )
 }
@@ -197,17 +220,56 @@ function OpenCase() {
   )
 }
 
-function useCases(status, offset) {
+function useCases(status, offset, filters = {}) {
   const [data, setData] = useState(null)
+  const { week = '', borrower = '', sort = 'closest' } = filters
   useEffect(() => {
     const statuses = status === 'decided' ? ['approved_review', 'declined_review'] : [status]
-    Promise.all(statuses.map((s) => api.workflowCases({ status: s, limit: PAGE, offset })))
+    const params = { limit: PAGE, offset, sort }
+    if (week) params.week = week
+    if (borrower) params.thin_file = borrower === 'thin'
+    Promise.all(statuses.map((s) => api.workflowCases({ status: s, ...params })))
       .then((parts) => setData({
         total: parts.reduce((sum, p) => sum + p.total, 0),
         cases: parts.flatMap((p) => p.cases),
       }))
-  }, [status, offset])
+  }, [status, offset, week, borrower, sort])
   return data
+}
+
+const SORT_OPTIONS = [
+  ['closest', 'Closest to approval'],
+  ['primary_low', 'Primary risk: low to high'],
+  ['primary_high', 'Primary risk: high to low'],
+  ['second_look_low', 'Second-look risk: low to high'],
+  ['week_new', 'Newest week first'],
+  ['week_old', 'Oldest week first'],
+]
+
+function Filters({ filters, weeks, onChange }) {
+  const set = (key) => (e) => onChange({ ...filters, [key]: e.target.value })
+  return (
+    <div className="row" style={{ marginBottom: 10, gap: 10, flexWrap: 'wrap' }}>
+      <label className="row small" style={{ gap: 6 }}>Borrower
+        <select value={filters.borrower} onChange={set('borrower')}>
+          <option value="">All</option>
+          <option value="thin">First-time (thin-file)</option>
+          <option value="established">Established</option>
+        </select>
+      </label>
+      <label className="row small" style={{ gap: 6 }}>Week
+        <select value={filters.week} onChange={set('week')}>
+          <option value="">All</option>
+          {weeks.filter((w) => w.processed > 0).map((w) => <option key={w.week} value={w.week}>Week {w.week}</option>)}
+        </select>
+      </label>
+      <label className="row small" style={{ gap: 6 }}>Sort
+        <select value={filters.sort} onChange={set('sort')}>
+          {SORT_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+    </div>
+  )
 }
 
 function Pager({ offset, total, onChange }) {
@@ -276,41 +338,46 @@ function SecondLookQueue({ mode, busy, onSend }) {
   )
 }
 
-function ReviewQueue({ status }) {
+function ReviewQueue({ status, weeks }) {
   const [offset, setOffset] = useState(0)
-  const data = useCases(status, offset)
-  if (!data) return <p className="muted">Loading…</p>
-  if (data.total === 0) {
-    return <p className="muted">{status === 'in_review' ? 'No cases waiting for a person.' : 'No reviewer decisions yet.'}</p>
-  }
+  const [filters, setFilters] = useState({ borrower: '', week: '', sort: 'closest' })
+  const data = useCases(status, offset, filters)
+  const change = (next) => { setFilters(next); setOffset(0) }
+  const filtered = filters.borrower || filters.week
   return (
     <>
-      {status === 'in_review' && <p className="small muted">Closest to approval first — these are the cases where a person can make the biggest difference.</p>}
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Application</th><th>Week</th><th>Borrower</th><th className="num">Primary risk</th>
-              <th className="num">Second Look risk</th><th className="num">Above cut-off by</th><th>Status</th><th />
-            </tr>
-          </thead>
-          <tbody>
-            {data.cases.map((c) => (
-              <tr key={c.case_id}>
-                <td className="mono">#{c.case_id}</td>
-                <td>{c.online ? 'Online' : c.week}</td>
-                <td><SegmentBadge thin={c.thin_file} /></td>
-                <td className="num">{percent(c.primary_pd)}</td>
-                <td className="num">{percent(c.second_look_pd)}</td>
-                <td className="num">{((c.second_look_pd - c.second_look_cutoff) * 100).toFixed(1)} pts</td>
-                <td><StatusBadge status={c.status} label={c.status_label} /></td>
-                <td><Link to={`/business/review/${c.case_id}`}>{status === 'in_review' ? 'Review →' : 'Open →'}</Link></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <Pager offset={offset} total={data.total} onChange={setOffset} />
+      <Filters filters={filters} weeks={weeks} onChange={change} />
+      {!data ? <p className="muted">Loading…</p> : data.total === 0 ? (
+        <p className="muted">{filtered ? 'No cases match these filters.' : status === 'in_review' ? 'No cases waiting for a person.' : 'No reviewer decisions yet.'}</p>
+      ) : (
+        <>
+          <p className="small muted">{count(data.total)} cases</p>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Application</th><th>Week</th><th>Borrower</th><th className="num">Primary risk</th>
+                  <th className="num">Second-look risk</th>{status !== 'in_review' && <th>Decision</th>}<th />
+                </tr>
+              </thead>
+              <tbody>
+                {data.cases.map((c) => (
+                  <tr key={c.case_id}>
+                    <td className="mono">#{c.case_id}</td>
+                    <td>{c.online ? 'Online' : c.week}</td>
+                    <td><SegmentBadge thin={c.thin_file} /></td>
+                    <td className="num">{percent(c.primary_pd)}</td>
+                    <td className="num">{percent(c.second_look_pd, 2)}</td>
+                    {status !== 'in_review' && <td><StatusBadge status={c.status} label={c.status_label} /></td>}
+                    <td><Link to={`/business/review/${c.case_id}`}>{status === 'in_review' ? 'Review →' : 'Open →'}</Link></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pager offset={offset} total={data.total} onChange={setOffset} />
+        </>
+      )}
     </>
   )
 }

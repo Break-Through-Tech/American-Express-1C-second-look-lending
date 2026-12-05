@@ -305,8 +305,9 @@ def workflow_send(request: SendRequest):
 
 @app.get("/api/workflow/cases")
 def workflow_cases(status: Optional[str] = None, week: Optional[int] = None, thin_file: Optional[bool] = None,
-                   limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0), online: bool = False):
-    return workflow.list_cases(status, week, thin_file, limit, offset, online)
+                   limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0), online: bool = False,
+                   sort: str = "closest"):
+    return workflow.list_cases(status, week, thin_file, limit, offset, online, sort)
 
 
 @app.get("/api/workflow/cases/{case_id}")

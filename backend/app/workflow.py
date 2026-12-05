@@ -105,7 +105,8 @@ def process_week(week, actor="system"):
     if settings["mode"] == "auto" and declined:
         send_to_second_look(declined, actor="system (automatic routing)")
     return {"week": week, "processed": len(rows), "declined_by_primary": len(declined), "mode": settings["mode"],
-            "calibration": team_model.describe(calibration) if calibration else None}
+            "calibration": team_model.describe(calibration) if calibration else None,
+            "calibration_weeks": calibration["fit_weeks"] if calibration else None}
 
 
 def send_to_second_look(case_ids=None, actor="business user"):
@@ -222,7 +223,17 @@ def get_case(case_id):
             "events": [dict(e) for e in events]}
 
 
-def list_cases(status=None, week=None, thin_file=None, limit=50, offset=0, online=False):
+SORTS = {
+    "closest": "(second_look_pd - second_look_cutoff) IS NULL, (second_look_pd - second_look_cutoff), case_id",
+    "primary_low": "primary_pd, case_id",
+    "primary_high": "primary_pd DESC, case_id",
+    "second_look_low": "second_look_pd IS NULL, second_look_pd, case_id",
+    "week_new": "week DESC, case_id",
+    "week_old": "week, case_id",
+}
+
+
+def list_cases(status=None, week=None, thin_file=None, limit=50, offset=0, online=False, sort="closest"):
     where, args = [], []
     if online:
         where.append("case_id >= ?")
@@ -240,8 +251,7 @@ def list_cases(status=None, week=None, thin_file=None, limit=50, offset=0, onlin
     with connect() as conn:
         total = conn.execute(f"SELECT COUNT(*) FROM cases {clause}", args).fetchone()[0]
         # Online applications: newest first. Otherwise borderline cases first (smallest distance to the cut-off)
-        order = "case_id DESC" if online else (
-            "(second_look_pd - second_look_cutoff) IS NULL, (second_look_pd - second_look_cutoff), case_id")
+        order = "case_id DESC" if online else SORTS.get(sort, SORTS["closest"])
         rows = conn.execute(f"SELECT * FROM cases {clause} ORDER BY {order} LIMIT ? OFFSET ?", args + [limit, offset]).fetchall()
     cases = []
     for r in rows:
