@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../../api.js'
+import { DEMO_MODE } from '../../demo.js'
 import { ErrorBox } from '../../components/ui.jsx'
 import { money, percent } from '../../format.js'
 import { SegmentBadge, StatusBadge } from './WorkQueue.jsx'
@@ -60,8 +61,8 @@ export default function ReviewCase() {
         <BackLink />
         <div className="card empty">
           <h2>Application #{caseId} is not in the pipeline yet</h2>
-          <p>Its week has not been processed. Process it on the <Link to="/business/pipeline">Work queue</Link>, or see the
-            <Link to={`/apply/${caseId}`}> applicant's view</Link>.</p>
+          <p>Its week has not been processed. Process it on the <Link to="/business/pipeline">Work queue</Link>
+            {!DEMO_MODE && <>, or see the <Link to={`/apply/${caseId}`}> applicant's view</Link></>}.</p>
         </div>
       </>
     )
@@ -82,7 +83,7 @@ export default function ReviewCase() {
           <SegmentBadge thin={c.thin_file} />
           <StatusBadge status={c.status} label={c.status_label} />
           <div className="spacer" />
-          <Link to={`/apply/${c.case_id}`}>See what the applicant sees →</Link>
+          {!DEMO_MODE && <Link to={`/apply/${c.case_id}`}>See what the applicant sees →</Link>}
         </div>
         <p className="small muted" style={{ marginTop: 6 }}>
           {c.application

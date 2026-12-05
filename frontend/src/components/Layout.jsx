@@ -1,8 +1,9 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import Icon from './Icon.jsx'
+import { DEMO_MODE, shownInDemo } from '../demo.js'
 
 // The three workspaces, each with its own pages
-export const WORKSPACES = [
+const ALL_WORKSPACES = [
   {
     id: 'apply',
     label: 'Applicant',
@@ -37,6 +38,11 @@ export const WORKSPACES = [
   },
 ]
 
+// In demo mode, only the workspaces and pages that run the team's pipeline
+export const WORKSPACES = ALL_WORKSPACES
+  .filter((w) => shownInDemo(w.home || w.path))
+  .map((w) => ({ ...w, pages: w.pages.filter((p) => shownInDemo(p.path)) }))
+
 function Header() {
   const { pathname } = useLocation()
   return (
@@ -52,7 +58,7 @@ function Header() {
           </NavLink>
         ))}
       </nav>
-      <NavLink to="/help" className="topbar-help"><Icon name="help" size={16} />Help</NavLink>
+      {!DEMO_MODE && <NavLink to="/help" className="topbar-help"><Icon name="help" size={16} />Help</NavLink>}
     </header>
   )
 }

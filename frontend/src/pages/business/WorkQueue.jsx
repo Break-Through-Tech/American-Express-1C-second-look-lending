@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../../api.js'
+import { DEMO_MODE } from '../../demo.js'
 import { ErrorBox, InfoTip } from '../../components/ui.jsx'
 import { useModelRoles } from '../../components/useRuns.js'
 import { count, money, percent } from '../../format.js'
@@ -87,9 +88,11 @@ export default function WorkQueue() {
             <button className={tab === 'decided' ? 'active' : ''} onClick={() => setTab('decided')}>
               Decided by reviewers ({count((counts.approved_review || 0) + (counts.declined_review || 0))})
             </button>
-            <button className={tab === 'online' ? 'active' : ''} onClick={() => setTab('online')}>
-              Online applications ({count(summary.online_total || 0)})
-            </button>
+            {!DEMO_MODE && (
+              <button className={tab === 'online' ? 'active' : ''} onClick={() => setTab('online')}>
+                Online applications ({count(summary.online_total || 0)})
+              </button>
+            )}
           </div>
           <div className="spacer" />
           <OpenCase />

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../../api.js'
+import { DEMO_MODE } from '../../demo.js'
 import { ChartTooltip, ErrorBox, Legend, Stat } from '../../components/ui.jsx'
 import { count, percent } from '../../format.js'
 
@@ -32,8 +33,8 @@ export default function Statistics() {
         <h1>Pipeline statistics</h1>
         <p>
           How the applications processed so far moved through the pipeline: how many the primary model approved or
-          declined, how many went through Second Look, and how many are waiting for a person. For expected profit and fairness
-          across all recent weeks, see the <Link to="/business">Dashboard</Link>.
+          declined, how many went through Second Look, and how many are waiting for a person.
+          {!DEMO_MODE && <> For expected profit and fairness across all recent weeks, see the <Link to="/business">Dashboard</Link>.</>}
         </p>
       </div>
       <ErrorBox error={error} />

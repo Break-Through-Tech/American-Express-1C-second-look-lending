@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
+import { DEMO_MODE, shownInDemo } from '../demo.js'
 
 const ROLES = [
   {
@@ -32,6 +33,7 @@ const ROLES = [
 ]
 
 export default function Home() {
+  const roles = ROLES.filter((role) => shownInDemo(role.to))
   return (
     <>
       <div className="home-hero">
@@ -39,12 +41,13 @@ export default function Home() {
         <h1>Lending decisions that make money and give newcomers a fair second look</h1>
         <p>
           A model estimates each applicant's chance of default. A lending policy turns that into approve or deny, and makes
-          sure people with little credit history are not turned away just for being new. Pick your workspace:
+          sure people with little credit history are not turned away just for being new.
+          {DEMO_MODE ? '' : ' Pick your workspace:'}
         </p>
       </div>
 
       <div className="role-grid">
-        {ROLES.map((role) => (
+        {roles.map((role) => (
           <Link key={role.to} to={role.to} className="role-card" style={{ '--role': role.color }}>
             <span className="role-icon"><Icon name={role.icon} size={20} /></span>
             <span className="role-tag">{role.tag}</span>
@@ -55,7 +58,7 @@ export default function Home() {
         ))}
       </div>
 
-      <div className="card connect">
+      {!DEMO_MODE && <div className="card connect">
         <h2>How the workspaces connect</h2>
         <div className="connect-flow">
           <div><strong>Tech team</strong><span>trains models, picks the primary and second-look models</span></div>
@@ -67,7 +70,7 @@ export default function Home() {
         <p className="small muted" style={{ marginTop: 12 }}>
           New here? Start with <Link to="/help">Help</Link> for the project overview and how-to guides.
         </p>
-      </div>
+      </div>}
     </>
   )
 }

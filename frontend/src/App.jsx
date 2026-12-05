@@ -14,6 +14,7 @@ import Overview from './pages/tech/Overview.jsx'
 import Insights from './pages/tech/Insights.jsx'
 import Train from './pages/tech/Train.jsx'
 import Models from './pages/tech/Models.jsx'
+import { DEMO_MODE } from './demo.js'
 
 // Old links (before the three workspaces) still work, query string included
 function Moved({ to }) {
@@ -21,33 +22,39 @@ function Moved({ to }) {
   return <Navigate to={to + search} replace />
 }
 
+// Pages hidden in demo mode send visitors to the Work queue instead
+const live = (element) => (DEMO_MODE ? <Navigate to="/business/pipeline" replace /> : element)
+
 export default function App() {
   return (
     <Routes>
       <Route element={<SimpleLayout />}>
         <Route path="/" element={<Home />} />
-        <Route path="/apply" element={<Apply />} />
-        <Route path="/apply/status" element={<Portal />} />
-        <Route path="/apply/:caseId" element={<Decision />} />
+        <Route path="/apply" element={live(<Apply />)} />
+        <Route path="/apply/status" element={live(<Portal />)} />
+        <Route path="/apply/:caseId" element={live(<Decision />)} />
       </Route>
       <Route element={<SimpleLayout wide />}>
-        <Route path="/help" element={<Help />} />
+        <Route path="/help" element={live(<Help />)} />
       </Route>
 
       <Route element={<WorkspaceLayout workspaceId="business" subtitle="Profit, fairness and the lending policy" />}>
-        <Route path="/business" element={<Dashboard />} />
-        <Route path="/business/policy" element={<PolicyLab />} />
+        <Route path="/business" element={live(<Dashboard />)} />
+        <Route path="/business/policy" element={live(<PolicyLab />)} />
         <Route path="/business/statistics" element={<Statistics />} />
         <Route path="/business/pipeline" element={<WorkQueue />} />
         <Route path="/business/review/:caseId" element={<ReviewCase />} />
       </Route>
 
-      <Route element={<WorkspaceLayout workspaceId="tech" subtitle="Data, training and model quality" />}>
-        <Route path="/tech" element={<Overview />} />
-        <Route path="/tech/insights" element={<Insights />} />
-        <Route path="/tech/train" element={<Train />} />
-        <Route path="/tech/models" element={<Models />} />
-      </Route>
+      {!DEMO_MODE && (
+        <Route element={<WorkspaceLayout workspaceId="tech" subtitle="Data, training and model quality" />}>
+          <Route path="/tech" element={<Overview />} />
+          <Route path="/tech/insights" element={<Insights />} />
+          <Route path="/tech/train" element={<Train />} />
+          <Route path="/tech/models" element={<Models />} />
+        </Route>
+      )}
+      {DEMO_MODE && <Route path="/tech/*" element={<Navigate to="/business/pipeline" replace />} />}
 
       <Route path="/insights" element={<Moved to="/tech/insights" />} />
       <Route path="/train" element={<Moved to="/tech/train" />} />
