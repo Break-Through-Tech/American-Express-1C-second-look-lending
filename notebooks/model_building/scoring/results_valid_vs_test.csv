@@ -1,0 +1,7 @@
+,valid 80-91,valid 80-91,valid 80-91,valid 80-91,valid 80-91,test 92-107,test 92-107,test 92-107,test 92-107,test 92-107
+,Approval %,Default % approved,Profit $M,Approved repayers thin %,Inclusion gap pp,Approval %,Default % approved,Profit $M,Approved repayers thin %,Inclusion gap pp
+A. Primary only,60.4795,8.3166,92.17,40.165,37.9353,60.4675,8.044,144.59,39.8151,38.3754
+B. LightGBM,62.051,8.2691,94.95,46.3231,31.7667,62.284,8.0342,149.056,46.6909,31.4664
+E. LightGBM + calibration,67.1169,8.938,96.846,64.2857,13.6185,67.1855,8.5465,153.902,64.0666,13.8813
+"F. Two-stage, 12%",67.1223,8.9372,96.86,64.2857,13.6277,67.1915,8.5465,153.916,64.0666,13.8907
+"C. Two-stage, 20%",69.0956,9.3466,96.018,64.2857,16.2085,69.1705,8.9431,152.962,64.0666,16.5132
