@@ -278,6 +278,13 @@ def workflow_summary():
     return workflow.summary()
 
 
+@app.get("/api/workflow/calibration")
+def workflow_calibration():
+    """The team model's second-look calibration, refitted before each processed week."""
+    from app import team_model
+    return {"window_weeks": team_model.WINDOW, "history": team_model.history()}
+
+
 @app.post("/api/workflow/process")
 def workflow_process(request: ProcessRequest):
     needs_model()

@@ -121,7 +121,8 @@ function Head() {
 
 function processedMessage(r) {
   const routed = r.mode === 'auto' ? 'sent straight to Second Look' : 'waiting for you to send them to Second Look'
-  return `Week ${r.week}: ${count(r.processed)} applications processed. ${count(r.declined_by_primary)} declined by the primary model, ${routed}.`
+  const refit = r.calibration ? ` ${r.calibration}.` : ''
+  return `Week ${r.week}: ${count(r.processed)} applications processed. ${count(r.declined_by_primary)} declined by the primary model, ${routed}.${refit}`
 }
 
 function sentMessage(r) {
@@ -166,10 +167,17 @@ function Settings({ settings, primaryRun, secondLookRun, onSave }) {
             onChange={(e) => set('review_band', Number(e.target.value) / 100)} />
         </label>
       </div>
-      <p className="small muted" style={{ marginTop: 10 }}>
-        Primary model: <strong>{primaryRun?.name || '—'}</strong> · Second-look model: <strong>{secondLookRun?.name || '—'}</strong>
-        {' '}(set by the tech team on <Link to="/tech/models">Compare models</Link>).
-      </p>
+      {settings.model_source === 'team' ? (
+        <p className="small muted" style={{ marginTop: 10 }}>
+          Primary model: <strong>team logistic regression</strong> · Second-look model: <strong>team LightGBM</strong>,
+          {' '}calibrated per segment and <strong>refitted on the latest 12 weeks of known outcomes before each new week</strong>.
+        </p>
+      ) : (
+        <p className="small muted" style={{ marginTop: 10 }}>
+          Primary model: <strong>{primaryRun?.name || '—'}</strong> · Second-look model: <strong>{secondLookRun?.name || '—'}</strong>
+          {' '}(set by the tech team on <Link to="/tech/models">Compare models</Link>).
+        </p>
+      )}
       <button style={{ marginTop: 8 }} onClick={() => onSave(form)}>Save settings</button>
     </div>
   )
