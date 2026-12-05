@@ -7,3 +7,6 @@ artifacts/
 lightgbm/predictions/
 !lightgbm/tuning/*.csv
 !lightgbm/results/*.csv
+
+# Test-week scoring results (notebook 08): small, committed so the deck and UI can read them.
+!scoring/*.csv
