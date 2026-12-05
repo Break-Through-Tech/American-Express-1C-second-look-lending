@@ -285,6 +285,12 @@ def workflow_calibration():
     return {"window_weeks": team_model.WINDOW, "history": team_model.history()}
 
 
+@app.get("/api/workflow/results")
+def workflow_results():
+    """The team pipeline's profit and inclusion gap on the processed weeks, against the primary model alone."""
+    return workflow.team_results()
+
+
 @app.post("/api/workflow/process")
 def workflow_process(request: ProcessRequest):
     needs_model()

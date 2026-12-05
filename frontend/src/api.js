@@ -49,6 +49,7 @@ export const api = {
   workflowSettings: () => request('GET', '/api/workflow/settings'),
   saveWorkflowSettings: (changes) => request('PUT', '/api/workflow/settings', changes),
   workflowSummary: () => request('GET', '/api/workflow/summary'),
+  teamResults: () => request('GET', '/api/workflow/results'),
   processWeek: (week) => request('POST', '/api/workflow/process', { week }),
   sendToSecondLook: (caseIds = []) => request('POST', '/api/workflow/second-look', { case_ids: caseIds }),
   workflowCases: (params) => request('GET', `/api/workflow/cases?${new URLSearchParams(params)}`),

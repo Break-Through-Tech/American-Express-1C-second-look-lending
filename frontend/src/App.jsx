@@ -39,7 +39,7 @@ export default function App() {
       </Route>
 
       <Route element={<WorkspaceLayout workspaceId="business" subtitle="Profit, fairness and the lending policy" />}>
-        <Route path="/business" element={live(<Dashboard />)} />
+        <Route path="/business" element={<Dashboard />} />
         <Route path="/business/policy" element={live(<PolicyLab />)} />
         <Route path="/business/statistics" element={<Statistics />} />
         <Route path="/business/pipeline" element={<WorkQueue />} />

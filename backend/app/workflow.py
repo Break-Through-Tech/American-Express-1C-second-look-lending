@@ -289,6 +289,69 @@ def summary():
     }
 
 
+APPROVED = ["approved_primary", "approved_second_look", "approved_review"]
+
+
+def _policy_metrics(approve, defaulted, thin):
+    """Profit, approval and the inclusion gap for one set of decisions (same rules as the team's policy_metrics.py)."""
+    repaid = defaulted == 0
+    thin_rate = float(approve[repaid & thin].mean()) if (repaid & thin).any() else 0.0
+    est_rate = float(approve[repaid & ~thin].mean()) if (repaid & ~thin).any() else 0.0
+    return {
+        "profit": float(config.GAIN_REPAID * (approve & repaid).sum() - config.LOSS_DEFAULT * (approve & ~repaid).sum()),
+        "approval_rate": float(approve.mean()),
+        "default_rate_approved": float(defaulted[approve].mean()) if approve.any() else 0.0,
+        "repayers_approved_thin_file": thin_rate,
+        "repayers_approved_established": est_rate,
+        "inclusion_gap_pts": (est_rate - thin_rate) * 100,
+    }
+
+
+def team_results():
+    """The team pipeline on the weeks processed so far, against the logistic regression alone at the break-even cut-off.
+
+    Pipeline decisions are the cases' statuses (anything not approved, including cases waiting for a person, counts as
+    declined). "Primary only" approves when the logistic regression's risk is below the break-even (20%), as in the
+    team's results. Outcomes come from the answer key, so these are the realised profit and gap for those weeks.
+    """
+    if not using_team_model():
+        return {"available": False}
+    with connect() as conn:
+        df = pd.read_sql_query("SELECT case_id, week, thin_file, status FROM cases", conn)
+    df = df[df["case_id"] < applications.FIRST_ID]                          # batch weeks only, not online applications
+    if df.empty:
+        return {"available": True, "applications": 0}
+    df["defaulted"] = df["case_id"].map(features.load_solution())
+    df["pd_primary"] = df["case_id"].map(team_model.primary_scores())
+    df = df.dropna(subset=["defaulted", "pd_primary"])
+
+    thin = df["thin_file"].to_numpy() == 1
+    defaulted = df["defaulted"].to_numpy()
+    pipeline = df["status"].isin(APPROVED).to_numpy()
+    primary_only = df["pd_primary"].to_numpy() < config.BREAKEVEN_PD
+
+    weekly = []
+    for week, idx in df.groupby("week").indices.items():
+        weekly.append({"week": int(week),
+                       "profit_pipeline": _policy_metrics(pipeline[idx], defaulted[idx], thin[idx])["profit"],
+                       "profit_primary_only": _policy_metrics(primary_only[idx], defaulted[idx], thin[idx])["profit"]})
+    rescued = pipeline & ~primary_only
+    return {
+        "available": True,
+        "applications": int(len(df)),
+        "weeks": [int(df["week"].min()), int(df["week"].max())],
+        "weeks_processed": int(df["week"].nunique()),
+        "primary_cutoff": get_settings()["primary_cutoff"],
+        "breakeven": config.BREAKEVEN_PD,
+        "pipeline": _policy_metrics(pipeline, defaulted, thin),
+        "primary_only": _policy_metrics(primary_only, defaulted, thin),
+        "rescued": {"count": int(rescued.sum()), "thin_file": int((rescued & thin).sum()),
+                    "default_rate": float(defaulted[rescued].mean()) if rescued.any() else 0.0},
+        "in_review": int((df["status"] == "in_review").sum()),
+        "weekly": weekly,
+    }
+
+
 def applicant_status(case_id):
     """The stage an applicant sees: from the pipeline if the case is in it, otherwise worked out on the fly."""
     try:

@@ -7,7 +7,102 @@ import { count, money, percent, points } from '../../format.js'
 
 const axisProps = { tick: { fontSize: 12, fill: 'var(--text-3)' }, stroke: 'var(--border)' }
 
+// With the team's models in use, the Dashboard shows the team pipeline's results on the processed weeks
 export default function Dashboard() {
+  const [team, setTeam] = useState(undefined)
+  useEffect(() => { api.teamResults().then(setTeam).catch(() => setTeam({ available: false })) }, [])
+  if (team === undefined) return <><TeamHead /><p className="muted">Loading…</p></>
+  if (team.available) return <TeamDashboard data={team} />
+  return <AppDashboard />
+}
+
+function TeamHead({ data }) {
+  return (
+    <div className="page-head">
+      <h1>Business dashboard</h1>
+      <p>
+        How our pipeline performed on the weeks processed so far
+        {data?.applications ? ` (weeks ${data.weeks[0]}–${data.weeks[1]}, ${count(data.applications)} applications)` : ''}:
+        the logistic regression first, then the calibrated LightGBM second look, compared with the logistic regression
+        alone at the {data ? percent(data.breakeven, 0) : '20%'} break-even. Profit and repayment use the actual outcomes.
+      </p>
+    </div>
+  )
+}
+
+function TeamDashboard({ data }) {
+  if (!data.applications) {
+    return (
+      <>
+        <TeamHead />
+        <div className="card empty">
+          <h2>No weeks processed yet</h2>
+          <p>Process a week on the <Link to="/business/pipeline">Work queue</Link> to see profit and fairness here.</p>
+        </div>
+      </>
+    )
+  }
+  const before = data.primary_only
+  const after = data.pipeline
+  const asSegments = (m) => ({ segments: {
+    established: { good_approval_rate: m.repayers_approved_established },
+    thin_file: { good_approval_rate: m.repayers_approved_thin_file },
+  } })
+  const weekly = data.weekly.map((w) => ({ week: w.week, profit_baseline: w.profit_primary_only, profit_second_look: w.profit_pipeline }))
+  return (
+    <>
+      <TeamHead data={data} />
+
+      <div className="kpi-grid">
+        <Kpi label="Profit" value={money(after.profit)} change={after.profit - before.profit} format={money} better="up"
+          hint={`primary model only: ${money(before.profit)}`} />
+        <Kpi label="Approval gap" value={points(after.inclusion_gap_pts)}
+          change={after.inclusion_gap_pts - before.inclusion_gap_pts} format={points} better="down"
+          hint={`primary only: ${points(before.inclusion_gap_pts)} · established minus thin-file repayers approved`} />
+        <Kpi label="Thin-file repayers approved" value={percent(after.repayers_approved_thin_file, 0)}
+          change={after.repayers_approved_thin_file - before.repayers_approved_thin_file} format={(v) => `${(v * 100).toFixed(0)} pts`}
+          better="up" hint={`primary only: ${percent(before.repayers_approved_thin_file, 0)}`} />
+        <Kpi label="Default rate of approved loans" value={percent(after.default_rate_approved)}
+          change={after.default_rate_approved - before.default_rate_approved} format={(v) => percent(v)} better="down"
+          hint={`break-even ${percent(data.breakeven, 0)} · primary only: ${percent(before.default_rate_approved)}`} />
+      </div>
+
+      <div className="card highlight-card">
+        <div>
+          <span className="role-tag">Second Look at work</span>
+          <h2>{count(data.rescued.count)} applicants the primary model alone would decline, approved by our pipeline</h2>
+          <p>
+            {count(data.rescued.thin_file)} of them are thin-file, and they default at only{' '}
+            {percent(data.rescued.default_rate)}, under the {percent(data.breakeven, 0)} break-even. Of all thin-file applicants
+            who repaid, {percent(after.repayers_approved_thin_file, 0)} are now approved, up from{' '}
+            {percent(before.repayers_approved_thin_file, 0)}.
+          </p>
+        </div>
+        <FairnessBars before={asSegments(before)} after={asSegments(after)} />
+      </div>
+
+      <div className="grid grid-2">
+        <WeeklyProfit weekly={weekly} />
+        <div className="card">
+          <h2>How it decides</h2>
+          <ol style={{ paddingLeft: 18, lineHeight: 1.7 }}>
+            <li>The <strong>logistic regression</strong> approves anyone under <strong>{percent(data.primary_cutoff, 0)}</strong> risk.</li>
+            <li>Everyone else gets a <strong>second look</strong> from the calibrated LightGBM, which approves under{' '}
+              <strong>{percent(data.breakeven, 0)}</strong>, the break-even.</li>
+            <li>Before each new week, the calibration is <strong>refitted on the latest 12 weeks</strong> of known outcomes.</li>
+          </ol>
+          <p className="small">{count(data.weeks_processed)} weeks processed so far.</p>
+          <p className="muted small" style={{ marginTop: 8 }}>
+            Second Look declines close to the cut-off ({count(data.in_review)} so far) wait for a person and count as declined here.
+          </p>
+          <Link to="/business/pipeline" className="button-link">Open the work queue →</Link>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function AppDashboard() {
   const [data, setData] = useState(null)
   const [runs, setRuns] = useState([])
   const [error, setError] = useState(null)
