@@ -1,0 +1,5 @@
+,Thin-file over-prediction pts,Inclusion gap pp,Approved repayers thin %,Profit $M,Default % approved
+Fit once (weeks 68-79),3.1516,13.8813,64.0666,153.902,8.5465
+"Refit weekly, outcomes known after 0 wk",0.8517,9.4414,68.966,154.836,8.7758
+"Refit weekly, outcomes known after 4 wk",1.3597,10.2819,68.0701,154.726,8.7331
+"Refit weekly, outcomes known after 8 wk",1.8676,11.0491,67.1295,154.504,8.6828
