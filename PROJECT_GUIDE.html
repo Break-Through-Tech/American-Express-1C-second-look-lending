@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second-Look Lending Guide</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f6f5;
+    --surface: #ffffff;
+    --surface-2: #eef1f0;
+    --border: #d5dbd8;
+    --text: #13221d;
+    --text-2: #4b5a55;
+    --text-3: #77847f;
+    --accent: #0f7b5a;
+    --accent-soft: #e2f1eb;
+    --blue: #2a78d6;
+    --orange: #eb6834;
+    --good: #12823b;
+    --bad: #c62f2f;
+    --warn-soft: #fbf0dc;
+    --code-bg: #f0f2f1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0f1513; --surface: #18201d; --surface-2: #212b27; --border: #34413b;
+      --text: #e9efed; --text-2: #b0bdb8; --text-3: #84918c; --accent: #3cc392; --accent-soft: #173229;
+      --blue: #3987e5; --orange: #d95926; --good: #4cc477; --bad: #ef6b6b; --warn-soft: #33270f; --code-bg: #111816;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0f1513; --surface: #18201d; --surface-2: #212b27; --border: #34413b;
+    --text: #e9efed; --text-2: #b0bdb8; --text-3: #84918c; --accent: #3cc392; --accent-soft: #173229;
+    --blue: #3987e5; --orange: #d95926; --good: #4cc477; --bad: #ef6b6b; --warn-soft: #33270f; --code-bg: #111816;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+  nav.toc { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 32px 16px 32px 20px; border-right: 1px solid var(--border); }
+  nav.toc .brand { font-weight: 700; margin-bottom: 4px; }
+  nav.toc .sub { font-size: 12px; color: var(--text-3); margin-bottom: 20px; }
+  nav.toc a { display: block; color: var(--text-2); text-decoration: none; padding: 4px 8px; border-radius: 6px; font-size: 14px; }
+  nav.toc a:hover { background: var(--surface-2); color: var(--text); }
+  main { padding: 40px 32px 96px; min-width: 0; }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); padding: 16px; display: flex; flex-wrap: wrap; gap: 2px; }
+    nav.toc .brand, nav.toc .sub { width: 100%; }
+    main { padding: 24px 16px 64px; }
+  }
+
+  h1 { font-size: 34px; line-height: 1.15; margin: 0 0 8px; letter-spacing: -0.02em; }
+  h2 { font-size: 24px; margin: 56px 0 12px; letter-spacing: -0.01em; scroll-margin-top: 16px; }
+  h3 { font-size: 17px; margin: 28px 0 8px; }
+  p { margin: 0 0 12px; color: var(--text-2); max-width: 780px; }
+  li { color: var(--text-2); margin-bottom: 4px; }
+  strong { color: var(--text); }
+  a { color: var(--accent); }
+  .eyebrow { color: var(--accent); font-weight: 700; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .lead { font-size: 18px; color: var(--text-2); }
+
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-size: 13px; line-height: 1.55; }
+  pre code { background: none; padding: 0; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin: 14px 0; }
+  .diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 14px 0; overflow-x: auto; }
+  .diagram .mermaid { min-width: 560px; text-align: center; visibility: hidden; }
+  .diagram .mermaid[data-processed] { visibility: visible; }
+  .diagram .mermaid svg { max-width: 100%; height: auto; }
+  .caption { font-size: 13px; color: var(--text-3); margin-top: 8px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; margin-top: 10px; font-size: 13px; color: var(--text-2); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -1px;
+    border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
+
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 24px 0; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .stat .label { font-size: 13px; color: var(--text-2); }
+  .stat .value { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .stat .hint { font-size: 12px; color: var(--text-3); }
+  @media (max-width: 760px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--text-2); font-size: 13px; font-weight: 600; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  tr.hl td { background: var(--accent-soft); font-weight: 600; }
+
+  .steps { counter-reset: step; list-style: none; padding: 0; margin: 0; }
+  .steps > li { counter-increment: step; position: relative; padding: 0 0 18px 44px; }
+  .steps > li::before {
+    content: counter(step); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent); color: #fff; font-weight: 700; font-size: 13px; display: grid; place-items: center;
+  }
+  .steps > li > strong { display: block; margin-bottom: 4px; }
+  .note { background: var(--warn-soft); border-radius: 10px; padding: 12px 14px; font-size: 14px; color: var(--text); margin: 12px 0; }
+  .tip { background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; font-size: 14px; color: var(--text); margin: 12px 0; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 760px) { .grid-2 { grid-template-columns: 1fr; } }
+  .page-card h3 { margin-top: 0; }
+  .page-card .path { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--text-3); }
+  dl.glossary { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px 24px; }
+  dl.glossary dt { font-weight: 600; }
+  dl.glossary dd { margin: 2px 0 0; color: var(--text-2); font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="toc" aria-label="Contents">
+    <div class="brand">Second-Look Lending</div>
+    <div class="sub">Project guide</div>
+    <a href="#overview">1. What this project is</a>
+    <a href="#results">2. Results</a>
+    <a href="#architecture">3. Architecture</a>
+    <a href="#pipeline">4. ML pipeline</a>
+    <a href="#training">5. How training works</a>
+    <a href="#policy">6. The decision policy</a>
+    <a href="#setup">7. Setup guide</a>
+    <a href="#use">8. How to use the app</a>
+    <a href="#code">9. Code walkthrough</a>
+    <a href="#api">10. API reference</a>
+    <a href="#troubleshooting">11. Troubleshooting</a>
+    <a href="#glossary">12. Glossary</a>
+  </nav>
+
+  <main>
+    <div class="eyebrow">Break Through Tech AI · AI Studio Challenge 2026</div>
+    <h1>Second-Look Lending</h1>
+    <p class="lead">Predict each applicant's probability of default, turn it into an approve / deny decision that makes money,
+      and give applicants with little credit history a fair second look.</p>
+    <p>This guide is for anyone joining the project: what it does, how it is built, how to run it, how to use every page,
+      and where to start reading the code. A Markdown copy for GitHub is in <code>PROJECT_GUIDE.md</code>.</p>
+
+    <!-- 1 -->
+    <h2 id="overview">1. What this project is</h2>
+    <p>A lender has a cost model: a repaid loan earns <strong>+$2,000</strong>, a default loses <strong>−$8,000</strong>, a
+      denied applicant is $0. So approving only pays off when the probability of default (PD) is below
+      <strong>2,000 / (2,000 + 8,000) = 20%</strong>.</p>
+    <p>The catch is <strong>thin-file applicants</strong>: people with no credit-bureau history (30% of applicants). The
+      model knows less about them, and in this data their risk falls over time, so a model trained on older weeks
+      thinks they are riskier than they are. A flat 20% rule then turns away many who would have repaid. The project
+      measures that unfairness (the <strong>inclusion gap</strong>) and fixes it without losing profit.</p>
+
+    <div class="stats">
+      <div class="stat"><div class="label">Train loans</div><div class="value">1,000,000</div><div class="hint">weeks 0–91</div></div>
+      <div class="stat"><div class="label">Test loans (later weeks)</div><div class="value">200,000</div><div class="hint">weeks 92–107</div></div>
+      <div class="stat"><div class="label">Default rate</div><div class="value">19.2%</div><div class="hint">imbalanced target</div></div>
+      <div class="stat"><div class="label">Thin-file applicants</div><div class="value">30%</div><div class="hint">no bureau contracts</div></div>
+    </div>
+    <p>The dataset is <strong>synthetic</strong> — it mimics a real credit bureau's tables but contains no real people.</p>
+
+    <!-- 2 -->
+    <h2 id="results">2. Results</h2>
+    <p>Out-of-time test set, scored once against the answer key. The model and every setting were chosen on validation
+      weeks only.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Model</th><th class="num">Test AUC</th><th class="num">LogLoss</th><th class="num">Baseline → second-look profit</th><th class="num">Inclusion gap</th></tr></thead>
+        <tbody>
+          <tr><td>Logistic Regression (baseline)</td><td class="num">0.7595</td><td class="num">0.3914</td><td class="num">$144.4M → $151.5M</td><td class="num">38.4 → −1.9 pts</td></tr>
+          <tr><td>Random Forest</td><td class="num">0.7613</td><td class="num">0.3898</td><td class="num">$141.0M → $152.7M</td><td class="num">47.9 → −1.8 pts</td></tr>
+          <tr><td>LightGBM</td><td class="num">0.7674</td><td class="num">0.3863</td><td class="num">$147.6M → $154.1M</td><td class="num">36.0 → −0.3 pts</td></tr>
+          <tr class="hl"><td>LightGBM + Optuna (chosen)</td><td class="num">0.7676</td><td class="num">0.3862</td><td class="num">$147.7M → $153.2M</td><td class="num">36.9 → −5.4 pts</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:12px">Every model earns <strong>more</strong> and becomes <strong>fairer</strong> with the second-look
+      policy. Of thin-file applicants who repaid, 80.6% are approved instead of 41.2%. Most of the gain comes from
+      calibration: thin-file PDs go from 25.9% (raw) to 18.0%, against a real default rate of 17.8%.</p>
+    <div class="note">These numbers are for Second Look deciding <strong>every</strong> application. In the app's pipeline
+      Second Look only looks again at the primary model's declines, which gives <strong>$147.7M → $154.0M</strong> and a gap
+      of <strong>36.9 → −2.5 pts</strong>.</div>
+
+    <!-- 3 -->
+    <h2 id="architecture">3. Architecture</h2>
+    <h3>The big picture</h3>
+    <p>Data goes in on the left, a decision comes out on the right. The tech team controls the model, the business controls
+      the policy, and the applicant sees the result.</p>
+    <div class="diagram"><div class="mermaid">
+flowchart LR
+    DATA[("Dataset<br/>8 CSV tables · 1.2M loans")]:::data
+    subgraph BACK["Backend"]
+        direction LR
+        F("1 · Build features<br/>one row per loan"):::ml
+        M("2 · Model<br/>predicts risk (PD)"):::ml
+        P("3 · Policy<br/>approve or deny"):::decision
+        F --> M --> P
+    end
+    DATA --> F
+    TECH("Tech team<br/>trains models, picks the<br/>primary and second-look ones"):::api -.-> M
+    BUS("Business<br/>runs the pipeline, reviews<br/>cases, publishes the policy"):::api -.-> P
+    P --> APP("Applicant<br/>sees the decision<br/>and why"):::ui
+    </div></div>
+
+    <h3>System architecture: three layers</h3>
+    <p>Read it top to bottom. The <strong>browser</strong> shows the three workspaces and only talks to the server through
+      <code>/api</code> calls. The <strong>server</strong> has four groups of Python files. The <strong>disk</strong> holds the
+      read-only dataset and everything the app saves.</p>
+    <div class="diagram"><div class="mermaid">
+flowchart TB
+    subgraph L1["1 · Browser — React app (frontend/src/pages)"]
+        direction LR
+        A("Applicant portal<br/>applicant/"):::ui
+        B("Business workspace<br/>business/"):::ui
+        T("Tech workspace<br/>tech/"):::ui
+        A ~~~ B ~~~ T
+    end
+    subgraph L2["2 · Server — FastAPI (backend/app)"]
+        direction LR
+        R("API routes<br/>main.py"):::api
+        D("Data + insights<br/>features · eda · insights"):::ml
+        TR("Training<br/>training · models · jobs"):::ml
+        DE("Decisions<br/>policy · analysis · scoring<br/>workflow · applicant · business"):::ml
+        R --> D & TR & DE
+    end
+    subgraph L3["3 · Files on disk"]
+        direction LR
+        CSV[("Dataset<br/>data/synth_home_credit")]:::data
+        RUNS[("Features, trained runs,<br/>cases + audit trail<br/>backend/artifacts")]:::store
+    end
+    L1 ==>|"HTTP calls to /api/..."| R
+    D --> CSV
+    TR --> RUNS
+    DE --> RUNS
+    </div></div>
+
+    <h3>What happens when you press "Start training"</h3>
+    <div class="diagram"><div class="mermaid">
+flowchart TB
+    U("You press Start training<br/>on the Train page"):::ui --> API("POST /api/train<br/>answers at once with a job id"):::api
+    API --> JOB("Background job · jobs.py"):::api
+    subgraph STEPS["training.py · one step after another"]
+        direction LR
+        S1("Load<br/>features"):::ml --> S2("Split<br/>by week"):::ml --> S3("Tune<br/>Optuna, optional"):::ml --> S4("Fit the<br/>model"):::ml --> S5("Score, calibrate,<br/>pick cut-offs"):::ml
+    end
+    JOB --> STEPS
+    STEPS --> SAVE[("Saved run · backend/artifacts/runs<br/>appears in Compare models")]:::store
+    JOB -. "progress every second (live view)" .-> U
+    </div></div>
+
+    <!-- 4 -->
+    <h2 id="pipeline">4. ML pipeline</h2>
+    <p>From eight raw tables to an approve / deny decision. The model never sees the raw tables; it sees one row of 53
+      features per loan.</p>
+    <div class="diagram"><div class="mermaid">
+flowchart LR
+    T[("8 raw tables<br/>3 of them credit bureau")]:::data --> F("53 features<br/>one row per loan"):::ml
+    F --> M("Model<br/>LR · RF · LightGBM"):::ml --> PD("Risk score<br/>PD"):::ml
+    PD --> SL("Second Look<br/>adjust scores +<br/>one cut-off per group"):::ml --> D{"Approve<br/>or deny"}:::decision
+    </div></div>
+    <p><strong>Thin-file flag:</strong> an applicant with zero rows in <code>credit_bureau_a_1</code>. Those people also miss
+      <code>static_cb_0</code> and <code>credit_bureau_a_2</code>, so every bureau feature is empty for them.</p>
+
+    <h3>The time split</h3>
+    <div class="diagram"><div class="mermaid">
+flowchart LR
+    W1("Weeks 0–79<br/><b>fit the model</b><br/>869,559 loans"):::api
+    W2("Weeks 80–85<br/><b>early stopping + Optuna</b><br/>64,824 loans"):::data
+    W3("Weeks 86–91<br/><b>calibrate + thresholds</b><br/>65,617 loans · unseen by the model"):::ml
+    W4("Weeks 92–107 · test<br/><b>scored once</b><br/>200,000 loans"):::decision
+    W1 ==> W2 ==> W3 ==> W4
+    </div></div>
+    <p>Lending always predicts the future from the past, so we split by week, never at random. Each window has one job,
+      so nothing is judged on data it was tuned on.</p>
+
+    <!-- 5 -->
+    <h2 id="training">5. How training works</h2>
+    <p>Three algorithms, from simplest to strongest. Each one outputs a PD between 0 and 1.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Model</th><th>Idea in one line</th><th>"Epochs"?</th></tr></thead>
+        <tbody>
+          <tr><td>Logistic Regression</td><td>One weight per feature, add them up, squash into a probability.</td><td><code>max_iter</code>: each solver iteration is one pass over all loans (stopped after 67).</td></tr>
+          <tr><td>Random Forest</td><td>Hundreds of independent decision trees on random samples, averaged.</td><td>None — every tree is built once.</td></tr>
+          <tr><td>LightGBM</td><td>Trees built one after another, each fixing the mistakes left by the previous ones.</td><td>Boosting rounds: one tree per round, stopped early by validation AUC.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>The LightGBM training loop</h3>
+    <div class="diagram"><div class="mermaid">
+flowchart LR
+    S(["Start: every loan gets<br/>the average default rate"]):::good
+    E("Measure each loan's error<br/>PD vs what happened"):::ml
+    T("Fit a small tree<br/>to the errors"):::ml
+    U("Add tree × learning rate<br/>to every loan's score"):::ml
+    V{"AUC improved in<br/>the last 100 trees?"}:::decision
+    K(["Stop · keep the<br/>best tree count"]):::good
+    S --> E --> T --> U --> V
+    V -->|yes · next tree| E
+    V -->|no| K
+    </div></div>
+    <p>The Train page shows this live: each step, every Optuna trial as it finishes, and the learning curve growing tree by
+      tree. Insights → Model draws the trained model's real first tree.</p>
+
+    <!-- 6 -->
+    <h2 id="policy">6. The decision policy</h2>
+    <div class="diagram"><div class="mermaid">
+flowchart LR
+    PD("Raw PD<br/>from the model"):::ml
+    subgraph OLD["Baseline (old way)"]
+        direction LR
+        B{"PD < 20%?"}:::decision
+        A0(["Approve"]):::good
+        R0(["Deny · many good<br/>thin-file payers"]):::bad
+        B -->|yes| A0
+        B -->|no| R0
+    end
+    subgraph NEW["Second look (new way)"]
+        direction LR
+        C("Calibrate per segment<br/>Platt scaling"):::ml
+        DR("Drift correction<br/>~0.008 log-odds / week"):::ml
+        T{"Segment threshold<br/>est 17.5% · thin 24.5%"}:::decision
+        A(["Approve"]):::good
+        R(["Deny"]):::bad
+        C --> DR --> T
+        T -->|below| A
+        T -->|above| R
+    end
+    PD --> B
+    PD --> C
+    </div></div>
+    <ul>
+      <li><strong>Inclusion gap</strong> = among applicants who actually repaid, approval rate of established minus thin-file.</li>
+      <li><strong>Inclusive Profit Score</strong> = profit − penalty × |gap|, counted only if the default rate of approved loans
+        stays under 12%. Penalty: $100,000 per gap point per 100k applicants.</li>
+      <li>Thresholds are searched on weeks 86–91 (every pair from 5% to 50%) and the best score wins.</li>
+    </ul>
+
+    <h3>The decision pipeline: primary → Second Look → a person</h3>
+    <p>In the app the two run one after the other. The <strong>primary model</strong> decides first with one 20% cut-off. Only
+      its declines go to <strong>Second Look</strong> — automatically, or when a business user sends them (Work queue →
+      Manual). Second Look declines that are close to the cut-off wait for a <strong>person</strong>.</p>
+    <div class="diagram"><div class="mermaid">
+flowchart LR
+    APP(["New application"]):::ui
+    P{"Primary model<br/>risk < 20%?"}:::decision
+    OK1(["Approved"]):::good
+    SL{"Second Look<br/>adjusted risk<br/>< group cut-off?"}:::decision
+    OK2(["Approved"]):::good
+    H("Human review<br/>change terms · re-score<br/>approve or decline"):::data
+    NO(["Declined"]):::bad
+    LOG[("Audit trail<br/>workflow.db")]:::store
+    APP --> P
+    P -->|yes| OK1
+    P -->|no| SL
+    SL -->|yes| OK2
+    SL -->|"no, within 2 pts"| H
+    SL -->|"no, clearly risky"| NO
+    H -.-> LOG
+    </div></div>
+    <ul>
+      <li><strong>Review band</strong> (2 points by default) decides how close counts as borderline — about 260 cases a week.</li>
+      <li>A reviewer can approve against the model (an <strong>override</strong>) only with a written reason. Every step, who
+        did it and the terms they changed go into the audit trail.</li>
+      <li>The primary and second-look models are chosen by the tech team on <em>Compare models</em>; until then both use the
+        run with the best validation AUC. Settings live in <code>workflow_settings.json</code> and <code>model_roles.json</code>.</li>
+      <li><strong>Online applications</strong> enter here too. <code>applications.py</code> starts from a typical recent applicant
+        in the same credit-history group and puts the applicant's answers on top, so the models get a full feature row. Name and
+        email stay in the local <code>workflow.db</code> and never reach the models.</li>
+    </ul>
+
+    <!-- 7 -->
+    <h2 id="setup">7. Setup guide</h2>
+    <p><strong>You need:</strong> Python 3.9+, Node.js 18+, git, and the dataset folder <code>synth_home_credit</code>
+      (containing <code>csv_files/</code> and <code>solution.csv</code>). No GPU, no accounts. Python comes from
+      <a href="https://www.python.org/downloads/">python.org</a> (on Windows tick <em>Add python.exe to PATH</em>).</p>
+    <h3>Install Node.js (once)</h3>
+    <p>Node.js runs the web app's build tools; <code>npm</code> comes with it. Install the <strong>LTS</strong> version (18 or newer).</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>System</th><th>Easiest way</th><th>Or from the command line</th></tr></thead>
+        <tbody>
+          <tr><td><strong>macOS</strong></td><td>Download the macOS installer (<code>.pkg</code>) from <a href="https://nodejs.org">nodejs.org</a> and run it</td><td><code>brew install node</code> (needs <a href="https://brew.sh">Homebrew</a>)</td></tr>
+          <tr><td><strong>Windows</strong></td><td>Download the Windows installer (<code>.msi</code>) from <a href="https://nodejs.org">nodejs.org</a> and run it, keeping <em>Add to PATH</em> ticked</td><td><code>winget install OpenJS.NodeJS.LTS</code></td></tr>
+          <tr><td><strong>Linux</strong></td><td>Your package manager (e.g. <code>sudo apt install nodejs npm</code>), if it offers 18+</td><td><a href="https://github.com/nvm-sh/nvm">nvm</a>: <code>nvm install --lts</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Then <strong>open a new Terminal / Command Prompt</strong> (so it finds Node) and check:</p>
+    <pre><code>node --version    # v18 or newer
+npm --version</code></pre>
+    <p>No admin rights on your Mac? Download the macOS <em>binary</em> (<code>.tar.gz</code>) from nodejs.org, unpack it into
+      your home folder (for example <code>~/.local/node</code>), and add <code>export PATH="$HOME/.local/node/bin:$PATH"</code>
+      to <code>~/.zshrc</code>.</p>
+    <div class="tip"><strong>Quick start.</strong> After steps 1 and 2 below, one script does the rest.
+      <strong>macOS / Linux:</strong> <code>./setup.sh</code> once, then <code>./start.sh</code>.
+      <strong>Windows:</strong> <code>setup.bat</code> once, then <code>start.bat</code> (double-click or Command Prompt).
+      Open <a href="http://localhost:8000">http://localhost:8000</a>. Add <code>--dev</code> to the start script for a
+      live-reloading UI on port 5173. The scripts check Python and Node, install everything, build the UI, check the
+      dataset and are safe to re-run. Windows needs the Microsoft Visual C++ Redistributable (x64) for LightGBM.</div>
+    <p>Prefer to do it by hand? The manual steps:</p>
+    <ol class="steps">
+      <li><strong>Get the code</strong>
+        <pre><code>git clone https://github.com/Break-Through-Tech/American-Express-1C-second-look-lending.git
+cd American-Express-1C-second-look-lending</code></pre></li>
+      <li><strong>Add the dataset</strong>
+        <p>Put (or unzip) it at <code>data/synth_home_credit/</code>, so that <code>data/synth_home_credit/csv_files/</code>
+          exists. The app reads it from there; there is nothing to configure. The folder is git-ignored, so the data is
+          never committed.</p></li>
+      <li><strong>Install and start the backend</strong>
+        <pre><code>cd backend
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+scripts/fix_lightgbm_macos.sh        # macOS only, if Homebrew's libomp is missing
+.venv/bin/uvicorn app.main:app --port 8000 --reload</code></pre>
+        <p>Check it: <a href="http://localhost:8000/api/health">http://localhost:8000/api/health</a> should say
+          <code>"data_found": true</code>. Interactive API docs: <a href="http://localhost:8000/docs">/docs</a>.</p></li>
+      <li><strong>Install and start the frontend</strong> (second terminal)
+        <pre><code>cd frontend
+npm install
+npm run dev                          # open http://localhost:5173</code></pre>
+        <p>Or build once with <code>npm run build</code> and use <a href="http://localhost:8000">http://localhost:8000</a>
+          — FastAPI serves the built app.</p></li>
+      <li><strong>Train your first models</strong>
+        <p>On the Train page, train Logistic Regression, then Random Forest, then LightGBM. The first request builds the
+          feature tables (about 20 seconds) and caches them. Each model takes 5–20 seconds; LightGBM with 20 Optuna trials
+          about a minute.</p></li>
+    </ol>
+    <div class="tip"><strong>Prefer the terminal?</strong>
+      <code>.venv/bin/python -m app.cli --model lightgbm --trials 20</code> trains a run without the UI.
+      The notebook <code>notebooks/second_look_lending.ipynb</code> runs the whole project on free Colab.</div>
+
+    <!-- 8 -->
+    <h2 id="use">8. How to use the app</h2>
+    <p>The app has three workspaces — pick one on the home page or with the switcher at the top. <strong>Help</strong>
+      (top right) has the project overview, how-to guides, a glossary and FAQs.</p>
+    <div class="grid-2">
+      <div class="card page-card">
+        <h3>Applicant</h3>
+        <div class="path">/apply · /apply/status · /apply/1000005</div>
+        <p>For people applying for a loan. A five-step form (loan, about you, income &amp; work, credit history, review &amp; submit)
+          gives an instant decision and an application number; <em>Check your status</em> finds it again. The decision comes first, then plain-language
+          reasons (<em>what helped</em>, <em>what held it back</em>), a loan-amount slider for what-if, and next steps.
+          No risk scores or jargon. "Approved through Second Look" appears when the second look made the difference.</p>
+      </div>
+      <div class="card page-card">
+        <h3>Business</h3>
+        <div class="path">/business/pipeline · /business · /business/statistics · /business/policy</div>
+        <p><strong>Work queue</strong> (opens first): process a week, send declines to Second Look (automatic or manual),
+          open a borderline case, change terms, re-score and decide; the <em>Online applications</em> tab lists every
+          application submitted on Apply with its decision. <strong>Dashboard</strong>: profit, approval rate, default rate and inclusion gap, primary model only vs with
+          Second Look. <strong>Statistics</strong>: how many the primary model approved or declined, how many went through
+          Second Look and how many wait for a person, with charts.
+          <strong>Policy lab</strong>: <em>Preview</em> a policy change safely; <em>Publish</em> makes it live.</p>
+      </div>
+      <div class="card page-card">
+        <h3>Tech team</h3>
+        <div class="path">/tech · /tech/insights · /tech/train · /tech/models</div>
+        <p><strong>Data overview</strong>: the data flow (8 raw tables → feature table → split by week) and the training
+          data itself — browse every raw table and the feature table, filter, and follow one loan across tables.
+          <strong>Insights</strong>: how features are built and how models work. <strong>Train
+          models</strong>: settings with ⓘ tooltips and a live training view. <strong>Compare models</strong>: compare on
+          validation, then <em>Set as primary</em> or <em>Set as second look</em>.</p>
+      </div>
+      <div class="card page-card">
+        <h3>Help</h3>
+        <div class="path">/help</div>
+        <p>Project overview, how the workspaces connect, step-by-step guides for each role, how decisions are made, a
+          glossary, FAQs and links to this guide and the API docs.</p>
+      </div>
+    </div>
+    <div class="note"><strong>Golden rule:</strong> make every choice (model, settings, policy) on validation. Look at the
+      test numbers once, at the end. Picking by test score quietly turns the test set into training data.</div>
+
+    <!-- 9 -->
+    <h2 id="code">9. Code walkthrough</h2>
+    <p>The backend is plain Python functions with one-line comments; the frontend is plain React with one file per page.
+      Read in this order:</p>
+    <ol class="steps">
+      <li><strong><code>backend/app/config.py</code></strong> — paths, the cost model, the week split. 30 lines.</li>
+      <li><strong><code>backend/app/features.py</code></strong> — how 8 tables become 53 features. One small function per table.</li>
+      <li><strong><code>backend/app/models.py</code></strong> — <code>PDModel</code> wraps preprocessing and model for all three
+        algorithms; <code>fit()</code> and <code>predict_pd()</code> are the core.</li>
+      <li><strong><code>backend/app/training.py</code></strong> — <code>train()</code> ties it together: split, tune, fit, score, save.</li>
+      <li><strong><code>backend/app/policy.py</code></strong> — the money maths: calibration, drift, profit, gap, threshold search.</li>
+      <li><strong><code>backend/app/main.py</code></strong> — every API route in one file; each route is a few lines.</li>
+      <li><strong><code>frontend/src/api.js</code></strong>, then <strong><code>App.jsx</code></strong> (routes) and
+        <strong><code>components/Layout.jsx</code></strong> (header and workspaces), then <strong><code>pages/</code></strong> —
+        one folder per workspace: <code>applicant/</code>, <code>business/</code>, <code>tech/</code>.</li>
+    </ol>
+
+    <h3>Every backend file</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>File</th><th>Job</th></tr></thead>
+        <tbody>
+          <tr><td><code>config.py</code></td><td>Paths, cost model, week split</td></tr>
+          <tr><td><code>features.py</code></td><td>Read CSVs, aggregate, build and cache the feature table, thin-file flag</td></tr>
+          <tr><td><code>models.py</code></td><td>The three models (preprocessing + estimator), Optuna search space</td></tr>
+          <tr><td><code>param_help.py</code></td><td>Plain-English help for every hyperparameter (shown as tooltips)</td></tr>
+          <tr><td><code>training.py</code></td><td>One training run end to end, with live progress</td></tr>
+          <tr><td><code>jobs.py</code></td><td>Background thread that runs training jobs</td></tr>
+          <tr><td><code>policy.py</code></td><td>Metrics, calibration, drift, profit, inclusion gap, threshold search</td></tr>
+          <tr><td><code>analysis.py</code></td><td>Compares the four policies for a run and saves the result</td></tr>
+          <tr><td><code>storage.py</code></td><td>Save, list, load and delete runs; which run is the primary / second-look model</td></tr>
+          <tr><td><code>scoring.py</code></td><td>Pipeline settings, and the primary and Second Look scores for every test application</td></tr>
+          <tr><td><code>workflow.py</code></td><td>The decision pipeline: process a week, send to Second Look, human review, audit trail (SQLite)</td></tr>
+          <tr><td><code>eda.py</code></td><td>Numbers for the Overview page</td></tr>
+          <tr><td><code>insights.py</code>, <code>algorithm.py</code>, <code>feature_info.py</code></td><td>Numbers and descriptions for the Insights page</td></tr>
+          <tr><td><code>applicant.py</code></td><td>Score one applicant with what-if changes</td></tr>
+          <tr><td><code>applications.py</code></td><td>Online applications: save the form and turn it into one feature row for the models</td></tr>
+          <tr><td><code>business.py</code></td><td>Business dashboard numbers: primary model only vs with Second Look, on the recent weeks</td></tr>
+          <tr><td><code>main.py</code>, <code>cli.py</code></td><td>API routes and the command-line trainer</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Common changes</h3>
+    <div class="grid-2">
+      <div class="card">
+        <strong>Add a feature</strong>
+        <p>Add a column in <code>features.py</code> (inside the table's aggregation function, or in
+          <code>add_derived_features</code>). Delete <code>backend/artifacts/features/</code> or call
+          <code>POST /api/features/build</code>, retrain, then run <code>scripts/make_data_dictionary.py</code>.</p>
+      </div>
+      <div class="card">
+        <strong>Add a model</strong>
+        <p>Add it to <code>MODEL_NAMES</code> and <code>DEFAULT_PARAMS</code> in <code>models.py</code>, build it in
+          <code>build_model()</code>, give it a search space in <code>suggest_params()</code> and help text in
+          <code>param_help.py</code>. The UI picks it up automatically.</p>
+      </div>
+    </div>
+
+    <!-- 10 -->
+    <h2 id="api">10. API reference</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Method</th><th>Path</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td>GET</td><td><code>/api/health</code></td><td>Is the dataset found, are features built</td></tr>
+          <tr><td>POST</td><td><code>/api/features/build</code></td><td>Rebuild the feature tables (background job)</td></tr>
+          <tr><td>GET</td><td><code>/api/eda/overview</code>, <code>/api/eda/feature/{name}</code></td><td>Overview numbers (including the week windows), default rate by bin</td></tr>
+          <tr><td>GET</td><td><code>/api/eda/training-sample</code>, <code>/api/eda/raw-table/{name}</code></td><td>Pages of the training feature table (filter by window, segment, outcome) and of each raw table (optionally one loan)</td></tr>
+          <tr><td>GET</td><td><code>/api/models</code></td><td>Model types, defaults, parameter help</td></tr>
+          <tr><td>POST</td><td><code>/api/train</code></td><td>Start training: <code>model_type</code>, <code>params</code>, <code>sample_fraction</code>, <code>tune_trials</code>, weeks</td></tr>
+          <tr><td>GET</td><td><code>/api/jobs</code>, <code>/api/jobs/{id}</code></td><td>Job list, or one job with logs and live progress</td></tr>
+          <tr><td>GET / DELETE</td><td><code>/api/runs</code>, <code>/api/runs/{id}</code></td><td>Trained runs and their metrics; delete a run</td></tr>
+          <tr><td>GET / POST</td><td><code>/api/runs/{id}/policy</code></td><td>Get the published policy, or run it with new options (<code>save: false</code> = preview, <code>true</code> = publish)</td></tr>
+          <tr><td>GET / PUT</td><td><code>/api/model-roles</code></td><td>Which runs are the primary and second-look models; set one (<code>role</code>, <code>run_id</code>)</td></tr>
+          <tr><td>GET / PUT</td><td><code>/api/workflow/settings</code></td><td>Pipeline settings: <code>mode</code> (auto / manual), <code>primary_cutoff</code>, <code>review_band</code></td></tr>
+          <tr><td>GET</td><td><code>/api/workflow/summary</code></td><td>Counts per status and per week, review progress, repaid share per route</td></tr>
+          <tr><td>POST</td><td><code>/api/workflow/process</code></td><td>Run the primary model on one week (92–107)</td></tr>
+          <tr><td>POST</td><td><code>/api/workflow/second-look</code></td><td>Send primary declines to Second Look (chosen <code>case_ids</code>, or all waiting)</td></tr>
+          <tr><td>GET</td><td><code>/api/workflow/cases</code>, <code>/api/workflow/cases/{id}</code></td><td>Cases by status; one case with scores, reasons and audit trail</td></tr>
+          <tr><td>POST</td><td><code>/api/workflow/cases/{id}/rescore</code>, <code>/decide</code></td><td>Re-score with changed terms; approve or decline (override needs a <code>reason</code>)</td></tr>
+          <tr><td>POST</td><td><code>/api/workflow/reset</code></td><td>Clear all cases and start over</td></tr>
+          <tr><td>GET</td><td><code>/api/business/dashboard</code></td><td>Business dashboard numbers: primary model only vs with Second Look</td></tr>
+          <tr><td>POST</td><td><code>/api/portal/apply</code></td><td>Submit an online application; it goes through the pipeline straight away</td></tr>
+          <tr><td>GET / POST</td><td><code>/api/portal/showcase</code>, <code>/api/portal/score</code></td><td>Applicant portal: example applications, and one decision with what-if changes</td></tr>
+          <tr><td>GET</td><td><code>/api/insights/raw</code>, <code>/api/runs/{id}/insights</code>, <code>/api/runs/{id}/algorithm</code></td><td>Insights page data</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 11 -->
+    <h2 id="troubleshooting">11. Troubleshooting</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Problem</th><th>Fix</th></tr></thead>
+        <tbody>
+          <tr><td><code>Library not loaded: libomp.dylib</code> (macOS)</td><td>Run <code>backend/scripts/fix_lightgbm_macos.sh</code>, or <code>brew install libomp</code>.</td></tr>
+          <tr><td><code>"data_found": false</code></td><td>Put the dataset in <code>data/synth_home_credit</code> (with <code>csv_files/</code> inside), then restart the backend.</td></tr>
+          <tr><td>Port 8000 or 5173 already in use</td><td>Stop the old server, or start with another <code>--port</code> (update <code>vite.config.js</code> to match).</td></tr>
+          <tr><td>"Run … not found" on a page</td><td>The run was deleted; pick another run, or train a new one.</td></tr>
+          <tr><td>Feature changes don't show up</td><td>Delete <code>backend/artifacts/features/</code> (or call <code>POST /api/features/build</code>) and retrain.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 12 -->
+    <h2 id="glossary">12. Glossary</h2>
+    <dl class="glossary">
+      <div><dt>PD</dt><dd>Probability of default: the model's estimate that a loan won't be repaid.</dd></div>
+      <div><dt>Thin-file</dt><dd>An applicant with no credit-bureau history.</dd></div>
+      <div><dt>AUC</dt><dd>How well the model ranks people: 0.5 is guessing, 1 is perfect.</dd></div>
+      <div><dt>LogLoss / Brier</dt><dd>How far PDs are from what happened. Lower is better.</dd></div>
+      <div><dt>Calibration</dt><dd>Whether a PD of 20% really means 20 in 100 default.</dd></div>
+      <div><dt>Drift</dt><dd>Data changing over time; here thin-file risk falls week by week.</dd></div>
+      <div><dt>Early stopping</dt><dd>Stop adding trees once validation stops improving.</dd></div>
+      <div><dt>Epoch</dt><dd>A full pass over the data. Not used by these models; see section 5.</dd></div>
+      <div><dt>Inclusion gap</dt><dd>Approval rate among repayers: established minus thin-file.</dd></div>
+      <div><dt>Out-of-time test</dt><dd>Later weeks the model never trained on, scored once at the end.</dd></div>
+    </dl>
+  </main>
+</div>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+
+  const root = document.documentElement;
+  const dark = root.dataset.theme === "dark" || (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+  // Soft fills with a strong border per role; dark mode gets its own darker set
+  const palette = dark ? {
+    ui: ["#172a40", "#5b9ef0", "#dbe8fb"], api: ["#173229", "#3cc392", "#d5f1e6"], ml: ["#261f44", "#9a85f0", "#e6e0fd"],
+    data: ["#3a2a10", "#e0a640", "#f8e7c8"], bureau: ["#3a2116", "#f08a5d", "#fbe1d6"], store: ["#212b27", "#8a9792", "#e1e8e5"],
+    decision: ["#3a2116", "#f08a5d", "#fbe1d6"], good: ["#15301f", "#4cc477", "#d6f2e0"], bad: ["#3a1b1b", "#ef6b6b", "#f8dada"],
+  } : {
+    ui: ["#e3eefb", "#2a78d6", "#0d2c52"], api: ["#e2f1eb", "#0f7b5a", "#0b3b2c"], ml: ["#efeafd", "#6b4fd8", "#2a1d63"],
+    data: ["#fdf1df", "#d98a1e", "#4a2f05"], bureau: ["#fde6dc", "#eb6834", "#4a1d0c"], store: ["#eef1f0", "#6f7c77", "#1d2a26"],
+    decision: ["#fdebe3", "#eb6834", "#4a1d0c"], good: ["#e3f4e8", "#12823b", "#0b3d1c"], bad: ["#fbe7e6", "#c62f2f", "#4d1111"],
+  };
+  const classDefs = Object.entries(palette)
+    .map(([name, [fill, stroke, text]]) => `classDef ${name} fill:${fill},stroke:${stroke},stroke-width:1.5px,color:${text}`)
+    .join("\n");
+
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: "base",
+    flowchart: { curve: "basis", htmlLabels: true, padding: 14, nodeSpacing: 36, rankSpacing: 48 },
+    sequence: { mirrorActors: false, boxMargin: 8, actorMargin: 40 },
+    themeVariables: {
+      darkMode: dark,
+      fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif",
+      fontSize: "14px",
+      background: dark ? "#18201d" : "#ffffff",
+      primaryColor: dark ? "#212b27" : "#ffffff",
+      primaryTextColor: dark ? "#e9efed" : "#13221d",
+      primaryBorderColor: dark ? "#34413b" : "#d5dbd8",
+      lineColor: dark ? "#8a9792" : "#7a8783",
+      textColor: dark ? "#e9efed" : "#13221d",
+      clusterBkg: dark ? "#1c2522" : "#f7f9f8",
+      clusterBorder: dark ? "#34413b" : "#d5dbd8",
+      edgeLabelBackground: dark ? "#18201d" : "#ffffff",
+      actorBkg: dark ? "#172a40" : "#e3eefb",
+      actorBorder: dark ? "#5b9ef0" : "#2a78d6",
+      actorTextColor: dark ? "#dbe8fb" : "#0d2c52",
+      signalColor: dark ? "#b0bdb8" : "#4b5a55",
+      signalTextColor: dark ? "#e9efed" : "#13221d",
+      labelBoxBkgColor: dark ? "#261f44" : "#efeafd",
+      labelBoxBorderColor: dark ? "#9a85f0" : "#6b4fd8",
+      loopTextColor: dark ? "#e6e0fd" : "#2a1d63",
+      noteBkgColor: dark ? "#3a2a10" : "#fdf1df",
+      noteBorderColor: dark ? "#e0a640" : "#d98a1e",
+    },
+  });
+
+  // Render one diagram at a time with its own id, so diagrams never overwrite each other
+  const decoder = document.createElement("textarea");
+  const blocks = [...document.querySelectorAll(".mermaid")];
+  for (const [i, block] of blocks.entries()) {
+    decoder.innerHTML = block.innerHTML;  // turns &gt; back into > while keeping <br> as text
+    try {
+      // Flowcharts share the role colors defined above
+      const source = decoder.value.trim().startsWith("flowchart") ? `${decoder.value}\n${classDefs}` : decoder.value;
+      const { svg } = await mermaid.render(`diagram-${i}`, source);
+      block.innerHTML = svg;
+    } catch (error) {
+      block.textContent = `Diagram ${i + 1} could not be drawn: ${error.message}`;
+    }
+    block.dataset.processed = "true";
+  }
+</script>
+</body>
+</html>

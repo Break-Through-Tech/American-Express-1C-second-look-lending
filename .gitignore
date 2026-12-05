@@ -9,11 +9,23 @@ data/processed/
 # Python / environments
 .venv/
 venv/
+backend/.venv/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
 
-# OS / editor
+# Demo app: generated features and trained models (rebuilt by the app), frontend build
+backend/artifacts/
+backend/artifacts_notebook/
+frontend/node_modules/
+frontend/dist/
+
+# The app's local dataset folder (never committed)
+data/synth_home_credit
+
+# OS / editor / local tool settings
 .DS_Store
 Thumbs.db
 .vscode/
+.idea/
+.claude/

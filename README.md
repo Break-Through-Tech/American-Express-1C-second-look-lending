@@ -98,6 +98,8 @@ models (October)
 | `notebooks/` | Numbered pipeline notebooks (run in order) |
 | `src/pipeline/step5_encode_scale.py` | Reusable `encode_scale()`: imputation, one-hot encoding, scaling (fit on train only) |
 | `data/` | Local data only (git-ignored) |
+| `backend/`, `frontend/` | Demo web app (FastAPI + React) from the Challenge Advisor, running the team's pipeline |
+| `PROJECT_GUIDE.md` | Full guide to the demo app: setup, every page, architecture |
 | `Challenge-Project-Overview.md` | Challenge brief from the Challenge Advisor |
 | `Second_Look_Lending_Technical_Report.docx.pdf` | Technical approach and evaluation framework |
 
@@ -175,6 +177,23 @@ The engineered features help overall, but almost all of the gain goes to **estab
 ## 📈 **Results & Key Findings**
 
 *To be completed after modeling.*
+
+---
+
+## 🖥️ **Demo App**
+
+A web app with three workspaces (Applicant, Business, Tech team). Its Business work queue runs the team's pipeline:
+the logistic regression first, then the calibrated LightGBM second look, with the calibration refitted on the latest
+12 weeks of known outcomes before each new week is processed.
+
+1. Put the dataset in `data/synth_home_credit` (with `csv_files/` and `solution.csv`).
+2. Install once: `setup.bat` (Windows) or `./setup.sh` (macOS / Linux).
+3. Build the team model's scores (uses this repo's `.venv`):
+   `.venv/Scripts/python.exe backend/scripts/build_team_model.py` (Windows) or
+   `.venv/bin/python backend/scripts/build_team_model.py`.
+4. Start: `start.bat` or `./start.sh`, then open http://localhost:8000.
+
+See [PROJECT_GUIDE.md](PROJECT_GUIDE.md) for the full guide.
 
 ---
 
