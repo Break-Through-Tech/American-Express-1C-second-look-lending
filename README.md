@@ -73,7 +73,7 @@ The following are validation results for weeks 80–91, not performance on the h
 
 **Rescue count:** Policy C, a calibrated two-stage LightGBM policy, rescued **11,220** applicants. The **$97.118M** result is a separate single-model evaluation.
 
-**Where 32,498 comes from (12% / 20% design):** Policy C uses a 20% cutoff in both stages. Section 7 of [03_second_look.ipynb](notebooks/model_building/03_second_look.ipynb) sweeps the stage-1 cutoff and shows that 12% keeps profit and the gap at their best ($96.76M, 14.05 pp; the 68–79 tuning weeks agree). The sweep reports percentages only (stage 1 decides 42.21%), so the counts are computed from the saved validation predictions:
+**Where 32,498 comes from (12% / 20% design):** Policy C uses a 20% cutoff in both stages. Section 7 of [03_second_look.ipynb](notebooks/model_building/03_second_look.ipynb) sweeps the stage-1 cutoff and shows that 12% keeps profit and the gap at their best ($96.76M, 14.05 pp; the 68–79 tuning weeks agree). The sweep reports percentages only (stage 1 decides 42.21%), so the cell "Counts at the chosen 12% stage-1 cutoff", right after the sweep, prints the counts from the saved validation predictions:
 
 - Inputs: `pd_primary` from `notebooks/model_building/artifacts/primary_predictions_valid.parquet` and `pd_lightgbm_calibrated` from `notebooks/model_building/lightgbm/predictions/predictions_valid.parquet`, joined on `case_id`.
 - Stage 1 approves when `pd_primary < 0.12`: **55,057** of 130,441 applicants. The other **75,384** go to stage 2.
@@ -84,6 +84,8 @@ s1 = val["pd_primary"] < 0.12
 rescued = ~s1 & (val["pd_lightgbm_calibrated"] < 0.20)
 print(s1.sum(), (~s1).sum(), rescued.sum())   # 55057 75384 32498
 ```
+
+With the local LightGBM predictions file, that cell also reports profit $96.86M and a 13.63 pp gap, slightly different from the saved sweep row ($96.76M, 14.05 pp), which was produced from an earlier notebook 02 run. The stage-1 counts are the same in both.
 
 **Historical result conflict:** [docs/hypertuning_presentation_notes.md](docs/hypertuning_presentation_notes.md) and [docs/hypertuning_technical_reference.md](docs/hypertuning_technical_reference.md) quote a teammate's earlier run as $96.838M profit and a 13.60 pp gap. The current results CSV has a different row at $96.838M: “LightGBM + recency weighting,” with a 14.596 pp gap. The documentation identifies the earlier figures as a separate teammate run, but its original output is not available here to independently verify the 13.60 pp value. These figures should not be treated as the same run.
 
