@@ -68,9 +68,22 @@ The following are validation results for weeks 80–91, not performance on the h
 | Logistic regression baseline | ROC-AUC 0.759692; profit $92.206M; gap 37.784 pp | Current-code output from an isolated rerun of [notebooks/model_building/02_lightgbm.ipynb](notebooks/model_building/02_lightgbm.ipynb); also present in [results_valid_weeks_80_91.csv](notebooks/model_building/lightgbm/results/results_valid_weeks_80_91.csv). |
 | LightGBM + recency weighting + calibration| ROC-AUC 0.770477; profit $97.118M; gap 13.457 pp | Current-code output from the same isolated rerun; it matches [results_valid_weeks_80_91.csv](notebooks/model_building/lightgbm/results/results_valid_weeks_80_91.csv). |
 | **Two-stage LightGBM + calibration (Policy C)** | **Profit $95.948M; gap 16.665 pp; 11,220 rescued** | Saved output in [second_look_results_valid.csv](notebooks/model_building/artifacts/second_look_results_valid.csv), independently reproduced from the saved validation predictions using [policy_metrics.py](notebooks/model_building/policy_metrics.py). |
+| **Two-stage, stricter stage 1 (12% / 20%)** | **Profit $96.76M; gap 14.05 pp; 32,498 rescued** | The 0.12 row of the stage-1 cutoff sweep in section 7 of [03_second_look.ipynb](notebooks/model_building/03_second_look.ipynb). Counts are worked out below. |
 | Policy E: LightGBM + calibration only | Profit $96.742M; gap 14.037 pp | Saved output in [second_look_results_valid.csv](notebooks/model_building/artifacts/second_look_results_valid.csv), independently reproduced from the saved validation predictions using [policy_metrics.py](notebooks/model_building/policy_metrics.py). |
 
 **Rescue count:** Policy C, a calibrated two-stage LightGBM policy, rescued **11,220** applicants. The **$97.118M** result is a separate single-model evaluation.
+
+**Where 32,498 comes from (12% / 20% design):** Policy C uses a 20% cutoff in both stages. Section 7 of [03_second_look.ipynb](notebooks/model_building/03_second_look.ipynb) sweeps the stage-1 cutoff and shows that 12% keeps profit and the gap at their best ($96.76M, 14.05 pp; the 68–79 tuning weeks agree). The sweep reports percentages only (stage 1 decides 42.21%), so the counts are computed from the saved validation predictions:
+
+- Inputs: `pd_primary` from `notebooks/model_building/artifacts/primary_predictions_valid.parquet` and `pd_lightgbm_calibrated` from `notebooks/model_building/lightgbm/predictions/predictions_valid.parquet`, joined on `case_id`.
+- Stage 1 approves when `pd_primary < 0.12`: **55,057** of 130,441 applicants. The other **75,384** go to stage 2.
+- Stage 2 approves when `pd_lightgbm_calibrated < 0.20`: **32,498 rescued** (14.1% default rate, 53.3% thin-file). **42,886** are declined.
+
+```python
+s1 = val["pd_primary"] < 0.12
+rescued = ~s1 & (val["pd_lightgbm_calibrated"] < 0.20)
+print(s1.sum(), (~s1).sum(), rescued.sum())   # 55057 75384 32498
+```
 
 **Historical result conflict:** [docs/hypertuning_presentation_notes.md](docs/hypertuning_presentation_notes.md) and [docs/hypertuning_technical_reference.md](docs/hypertuning_technical_reference.md) quote a teammate's earlier run as $96.838M profit and a 13.60 pp gap. The current results CSV has a different row at $96.838M: “LightGBM + recency weighting,” with a 14.596 pp gap. The documentation identifies the earlier figures as a separate teammate run, but its original output is not available here to independently verify the 13.60 pp value. These figures should not be treated as the same run.
 
