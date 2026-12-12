@@ -24,6 +24,16 @@ const MODEL_STORY = {
     good: 'Usually the most accurate on tables like this one; handles missing values and categories natively.',
     limit: 'Harder to explain than a single formula — we use feature importance and SHAP reasons to look inside.',
   },
+  team_saved: {
+    idea: 'Our team\'s actual trained LightGBM and calibration files, loaded as-is and scored on our own 55 features.',
+    good: 'Exactly the model from our notebook: same predictions, same validation results.',
+    limit: 'Fixed: it was trained on weeks 0–67 in our notebook, so changing the week settings here does not retrain it.',
+  },
+  team_lightgbm: {
+    idea: 'Our team\'s LightGBM: tuned small trees, then PDs rescaled separately for thin-file and established applicants.',
+    good: 'Keeps LightGBM\'s accuracy while making thin-file PDs fairer, which narrows the inclusion gap.',
+    limit: 'The calibration needs enough thin-file loans in the validation weeks to learn reliable a and b values.',
+  },
 }
 
 const GLOSSARY = [
@@ -217,7 +227,7 @@ function StepTraining({ number: n, data }) {
       {curve.length > 0 ? (
         <>
           <p className="muted">
-            {run.model_type === 'lightgbm'
+            {['lightgbm', 'team_lightgbm', 'team_saved'].includes(run.model_type)
               ? 'Each point is the validation AUC after adding one more tree. After the best point (dashed line), 100 more trees '
                 + 'brought no improvement, so early stopping ended training and kept the model at its best point.'
               : 'The forest was grown 20 trees at a time; each point is the validation AUC after that batch. AUC climbs with the '

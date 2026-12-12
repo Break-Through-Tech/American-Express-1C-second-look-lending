@@ -40,41 +40,40 @@
   --shadow-md: 0 12px 24px -8px rgba(16, 24, 40, 0.14), 0 2px 6px rgba(16, 24, 40, 0.05);
 }
 
-/* Dark mode: picked to match the light tokens, not a straight inversion */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --bg: #0b0f14;
-    --surface: #121820;
-    --surface-2: #1a212b;
-    --border: #252e3a;
-    --border-strong: #344050;
-    --text: #f2f4f7;
-    --text-2: #c0c7d2;
-    --text-3: #8f99aa;
-    --accent: #34d399;
-    --accent-solid: #059669;
-    --accent-hover: #047857;
-    --accent-soft: #0f2a22;
-    --accent-ring: rgba(52, 211, 153, 0.25);
-    --nav-bg: #05080c;
-    --nav-text: #c0c7d2;
-    --header-bg: rgba(18, 24, 32, 0.82);
-    --series-established: #3987e5;
-    --series-thin: #d95926;
-    --series-second-look: #199e70;
-    --series-baseline: #7d8582;
-    --grid: #232c37;
-    --good: #4ade80;
-    --good-soft: #10271a;
-    --bad: #f97066;
-    --bad-soft: #2d1513;
-    --warn: #fdb022;
-    --warn-soft: #2b2110;
-    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
-    --shadow-md: 0 12px 28px -8px rgba(0, 0, 0, 0.55);
-  }
+/* Dark mode: picked to match the light tokens, not a straight inversion.
+   Applied when the top-bar switch (or the system setting on first visit) picks dark. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0b0f14;
+  --surface: #121820;
+  --surface-2: #1a212b;
+  --border: #252e3a;
+  --border-strong: #344050;
+  --text: #f2f4f7;
+  --text-2: #c0c7d2;
+  --text-3: #8f99aa;
+  --accent: #34d399;
+  --accent-solid: #059669;
+  --accent-hover: #047857;
+  --accent-soft: #0f2a22;
+  --accent-ring: rgba(52, 211, 153, 0.25);
+  --nav-bg: #05080c;
+  --nav-text: #c0c7d2;
+  --header-bg: rgba(18, 24, 32, 0.82);
+  --series-established: #3987e5;
+  --series-thin: #d95926;
+  --series-second-look: #199e70;
+  --series-baseline: #7d8582;
+  --grid: #232c37;
+  --good: #4ade80;
+  --good-soft: #10271a;
+  --bad: #f97066;
+  --bad-soft: #2d1513;
+  --warn: #fdb022;
+  --warn-soft: #2b2110;
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 12px 28px -8px rgba(0, 0, 0, 0.55);
 }
 
 * { box-sizing: border-box; }
@@ -127,6 +126,8 @@ a { color: var(--accent); text-underline-offset: 2px; }
   padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); white-space: nowrap; box-shadow: var(--shadow-xs);
 }
 .topbar-help.active, .topbar-help:hover { color: var(--text); border-color: var(--border-strong); }
+.topbar-theme { font: inherit; font-size: 13.5px; cursor: pointer; padding: 7px 9px; }
+.topbar-theme:hover { color: var(--text); border-color: var(--border-strong); }
 
 .layout { display: flex; flex: 1; }
 .sidebar {
@@ -156,6 +157,7 @@ a { color: var(--accent); text-underline-offset: 2px; }
   .switcher { order: 3; width: 100%; margin: 0; justify-content: center; }
   .switcher a { flex: 1; justify-content: center; padding: 6px 8px; }
   .topbar-help { margin-left: auto; }
+  .topbar-theme { margin-left: 0; }
   .layout { flex-direction: column; }
   .sidebar { width: auto; height: auto; position: static; display: flex; gap: 4px; padding: 8px 12px; border-right: none; border-bottom: 1px solid var(--border); overflow-x: auto; }
   .sidebar a { white-space: nowrap; margin: 0; }

@@ -8,13 +8,17 @@ const ALGORITHM_NAMES = {
   lightgbm: 'Gradient boosted decision trees (LightGBM)',
   random_forest: 'Random forest of decision trees (scikit-learn)',
   logreg: 'Logistic regression (scikit-learn)',
+  team_lightgbm: 'Gradient boosted decision trees (LightGBM) + per-segment calibration (our team)',
+  team_saved: 'Our saved LightGBM from notebook 02 + per-segment calibration (loaded, not retrained)',
 }
+
+const BOOSTING = ['lightgbm', 'team_lightgbm', 'team_saved']
 
 const nice = (value) => Number(Number(value).toPrecision(3))
 
 // Training loop per algorithm, filled in with this run's settings
 function trainingLoop(modelType, params, baseRate) {
-  if (modelType === 'lightgbm') {
+  if (BOOSTING.includes(modelType)) {
     return {
       repeat: `Back to step 2 for the next tree (one round = one tree, LightGBM's version of an epoch). Stop when validation AUC `
         + `has not improved for ${params.early_stopping_rounds ?? 100} trees in a row, or after ${params.n_estimators} trees.`,
@@ -75,7 +79,7 @@ export function StepAlgorithm({ number, modelType, algo, Step }) {
 
 export function StepInside({ number, modelType, algo, Step }) {
   if (modelType === 'logreg') return <LogregWeights number={number} weights={algo.weights} Step={Step} />
-  const isBoosting = modelType === 'lightgbm'
+  const isBoosting = BOOSTING.includes(modelType)
   return (
     <Step number={number} title="Look inside: the first tree">
       <p className="muted">
@@ -171,7 +175,7 @@ export function StepOnePrediction({ number, modelType, algo, Step }) {
           <button className={kind === 'established' ? 'active' : ''} onClick={() => setKind('established')}>Established applicant</button>
         </div>
       </div>
-      {modelType === 'lightgbm' && <BoostingPath example={example} />}
+      {BOOSTING.includes(modelType) && <BoostingPath example={example} />}
       {modelType === 'random_forest' && <ForestVotes example={example} />}
       {modelType === 'logreg' && <LogregSum example={example} />}
       <div className="note good-note" style={{ marginTop: 12 }}>

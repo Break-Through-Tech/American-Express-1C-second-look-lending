@@ -168,7 +168,7 @@ def explain_algorithm(run_id):
     examples = {}
     for kind, case_id in pick_examples(train).items():
         row = train[train["case_id"] == case_id]
-        if model.model_type == "lightgbm":
+        if model.is_boosting:
             prediction = lightgbm_prediction(model, row)
         elif model.model_type == "random_forest":
             prediction = forest_prediction(model, row)
@@ -178,7 +178,7 @@ def explain_algorithm(run_id):
 
     result = {"model_type": model.model_type, "params": model.params, "examples": examples,
               "base_rate": float(train["target"].mean())}
-    if model.model_type == "lightgbm":
+    if model.is_boosting:
         result["tree"] = lightgbm_first_tree(model)
         result["n_trees"] = model.best_iteration
     elif model.model_type == "random_forest":

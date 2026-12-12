@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import Icon from './Icon.jsx'
 
@@ -53,7 +54,25 @@ function Header() {
         ))}
       </nav>
       <NavLink to="/help" className="topbar-help"><Icon name="help" size={16} />Help</NavLink>
+      <ThemeToggle />
     </header>
+  )
+}
+
+// Light/dark switch. index.html sets the starting theme (saved choice, else the system setting)
+function ThemeToggle() {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light')
+  const next = theme === 'dark' ? 'light' : 'dark'
+  function toggle() {
+    document.documentElement.dataset.theme = next
+    try { localStorage.setItem('theme', next) } catch { /* private mode or blocked storage */ }
+    setTheme(next)
+  }
+  return (
+    <button type="button" className="topbar-help topbar-theme" onClick={toggle}
+      aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`}>
+      <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={16} />
+    </button>
   )
 }
 

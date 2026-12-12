@@ -89,6 +89,10 @@ def train(settings, log=print, progress=lambda x: None, live=None):
     ]
     progress(0.1)
 
+    if model_type == "team_saved":
+        tune_trials = 0  # our saved model is loaded, not trained, so there is nothing to tune
+        live["skipped"] = [2]
+
     if tune_trials > 0:
         live["step"] = 2
         log(f"Tuning with Optuna: {tune_trials} trials on a 25% sample, scored on model validation weeks")
@@ -101,7 +105,15 @@ def train(settings, log=print, progress=lambda x: None, live=None):
     def on_tree(trees, auc):
         live["curve"].append({"trees": trees, "auc": float(auc)})
 
-    model = PDModel(model_type, params, feature_cols).fit(train_df, stop_df, log=log, on_progress=on_tree)
+    if model_type == "team_saved":
+        from app.team_model import SavedTeamModel  # loads our feature table on first use
+        model = SavedTeamModel(params)
+        log(f"Loaded our saved model {model.params['model_file']} ({model.best_iteration} trees, "
+            f"trained in our notebook on weeks {model.trained_on_weeks}); no retraining")
+        for point in model.compute_learning_curve(stop_df):
+            on_tree(point["trees"], point["auc"])
+    else:
+        model = PDModel(model_type, params, feature_cols).fit(train_df, stop_df, log=log, on_progress=on_tree)
     progress(0.75)
 
     live["step"] = 4
@@ -135,7 +147,7 @@ def train(settings, log=print, progress=lambda x: None, live=None):
         "best_iteration": model.best_iteration,
         "solver_iterations": model.solver_iterations,
         "n_train": len(train_df),
-        "n_features": len(feature_cols),
+        "n_features": len(model.feature_cols),
         "metrics": {
             "validation": policy.metrics_by_segment(val_pred),
             "test": policy.metrics_by_segment(test_pred),

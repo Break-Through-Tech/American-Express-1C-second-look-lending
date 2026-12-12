@@ -23,6 +23,9 @@ FROM_FORM = {
     "bureau_pmts_dpdvalue_108P_max", "bureau_pmts_dpdvalue_108P_mean", "bureau_dpd_over_30_sum",
     "numberofqueries_146L", "riskassesment_940T", "thin_file", "has_bureau_summary", "external_coverage",
     "annuity_to_income", "credit_to_income", "tax_to_stated_income",
+    # Our team's saved model uses its own names for the same form fields
+    "annuity_to_credit", "cb_contract_count", "cb_dpd_max", "cb_dpd_mean", "tax_record_count", "tax_amount_mean",
+    "tax_amount_max", "tax_amount_sum", "tax_to_declared_income", "person_income_sum",
 }
 
 

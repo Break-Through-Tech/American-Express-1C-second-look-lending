@@ -8,6 +8,8 @@ const MODEL_HELP = {
   logreg: 'Baseline. Gives every feature a weight and adds them up. Linear, fast and easy to explain — the bar every other model must beat.',
   random_forest: 'Many independent decision trees, each trained on a random part of the data, averaged together. Captures interactions and handles missing values.',
   lightgbm: 'Gradient boosting: trees built one after another, each fixing the mistakes of the previous ones. Usually the best on tables like this. Stops itself with early stopping.',
+  team_saved: "Our team's actual saved model from notebook 02, loaded as-is (no retraining) and fed our 55 features from notebook 04. Reproduces our notebook's results exactly.",
+  team_lightgbm: "Our team's model: LightGBM with our tuned settings (280 trees, small trees, bagging, L2), then PDs rescaled separately for thin-file and established applicants to close the inclusion gap.",
 }
 
 // Tooltips for the data and tuning fields
@@ -41,6 +43,9 @@ const DATA_HELP = {
 const EPOCH_NOTE = {
   lightgbm: 'LightGBM trains in boosting rounds: each round adds one tree. n_estimators is the most rounds allowed and '
     + 'early_stopping_rounds is the patience — training stops when validation AUC has not improved for that many rounds.',
+  team_saved: 'Nothing is trained here: the app loads our saved trees and only scores. The curve shows validation AUC as our saved trees are added.',
+  team_lightgbm: 'Same boosting rounds as LightGBM: each round adds one tree. Our team builds exactly n_estimators trees '
+    + '(early_stopping_rounds = 0 means off), then fits the per-segment calibration on the model-validation weeks.',
   random_forest: 'There are no epochs. Every tree is built once, on its own random sample, and the trees are averaged. '
     + 'The only "train more" setting is n_estimators (more trees).',
   logreg: 'The nearest thing is max_iter. Each solver iteration goes over all training loans once and adjusts every weight '
@@ -48,7 +53,7 @@ const EPOCH_NOTE = {
 }
 
 // Starting sample size per model, to keep training quick on a laptop
-const DEFAULT_SAMPLE = { logreg: 1, random_forest: 0.5, lightgbm: 1 }
+const DEFAULT_SAMPLE = { logreg: 1, random_forest: 0.5, lightgbm: 1, team_lightgbm: 1, team_saved: 1 }
 
 export default function Train() {
   const [options, setOptions] = useState(null)
@@ -218,6 +223,14 @@ function ParamInput({ name, value, help, onChange }) {
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="l2">l2</option>
         <option value="l1">l1</option>
+      </select>
+    )
+  }
+  if (typeof value === 'boolean') {
+    input = (
+      <select value={String(value)} onChange={(e) => onChange(e.target.value === 'true')}>
+        <option value="true">true</option>
+        <option value="false">false</option>
       </select>
     )
   }

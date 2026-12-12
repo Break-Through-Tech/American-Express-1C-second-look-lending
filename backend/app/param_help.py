@@ -88,3 +88,46 @@ PARAM_HELP = {
         },
     },
 }
+
+# Our team's model: LightGBM's help, plus the settings it adds
+PARAM_HELP["team_lightgbm"] = {
+        **{k: v for k, v in PARAM_HELP["lightgbm"].items() if k != "scale_pos_weight"},
+        "n_estimators": {
+            "what": "How many trees to build. Our team tuned this to 280 with early stopping off, so every tree is kept.",
+            "range": "100 – 1000",
+            "effect": "More trees = more detail but slower and can overfit. Turn on early_stopping_rounds to let validation decide.",
+        },
+        "early_stopping_rounds": {
+            "what": "0 = off (our team's setting: always build n_estimators trees). Above 0 = stop when validation AUC "
+                    "has not improved for this many trees.",
+            "range": "0, or 50 – 200",
+            "effect": "0 reproduces our notebook. A number lets the app pick the tree count instead.",
+        },
+        "subsample": {
+            "what": "Share of the loans each tree is trained on, drawn again for every tree (bagging_fraction in our notebook).",
+            "range": "0.5 – 1.0",
+            "effect": "Below 1 adds randomness that reduces overfitting. Our tuned value is 0.68.",
+        },
+        "reg_lambda": {
+            "what": "L2 regularization on the leaf values (lambda_l2 in our notebook).",
+            "range": "0 – 10",
+            "effect": "Larger = smaller, more cautious corrections per leaf. Our tuned value is 0.67.",
+        },
+        "calibrate_per_segment": {
+            "what": "Our team's fix for the thin-file gap: after training, rescale PDs separately for thin-file and "
+                    "established applicants (Platt scaling on the log-odds, a and b per segment), learned on the "
+                    "model-validation weeks.",
+            "range": "true or false",
+            "effect": "In our notebook this cut the thin-file inclusion gap from 31.8 to 13.6 points and earned +$1.9M.",
+        },
+    }
+
+PARAM_HELP["team_saved"] = {
+    "use_calibration": {
+        "what": "true = our recommended model: LightGBM trained on weeks 0-67 (lightgbm_calibrated_base.txt) plus "
+                "our per-segment calibration (calibration.json). false = our main LightGBM trained on weeks 0-79 "
+                "(lightgbm_final.txt), no calibration.",
+        "range": "true or false",
+        "effect": "Nothing is retrained: the app loads our saved files and scores with our 55 features from notebook 04.",
+    },
+}

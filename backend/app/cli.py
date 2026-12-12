@@ -4,7 +4,7 @@ import argparse
 from app import training
 
 parser = argparse.ArgumentParser(description="Train a PD model and run the second-look policy")
-parser.add_argument("--model", default="lightgbm", choices=["logreg", "random_forest", "lightgbm"])
+parser.add_argument("--model", default="lightgbm", choices=["logreg", "random_forest", "lightgbm", "team_lightgbm", "team_saved"])
 parser.add_argument("--name", default=None)
 parser.add_argument("--sample", type=float, default=1.0, help="fraction of train rows to use")
 parser.add_argument("--trials", type=int, default=0, help="Optuna tuning trials (0 = no tuning)")

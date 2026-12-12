@@ -17,6 +17,9 @@ const STEP_HELP = [
 ]
 
 const TRAINING_HELP = {
+  team_saved: 'Our saved model is loaded, not trained. The line shows validation AUC as our saved trees are added, every 20 trees.',
+  team_lightgbm: 'Our team\'s LightGBM adds one small tree at a time for a fixed number of trees (no early stopping by default). '
+    + 'The line shows validation AUC after every tree. After the last tree it learns the thin-file / established calibration.',
   lightgbm: 'LightGBM adds one small tree at a time. Each tree fixes some of the mistakes the earlier trees still make. '
     + 'The line shows validation AUC after every tree. When 100 trees in a row bring no improvement, early stopping ends training '
     + 'and keeps the best point (the dashed line).',

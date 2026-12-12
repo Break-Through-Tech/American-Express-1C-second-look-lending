@@ -19,7 +19,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 
 
 class TrainRequest(BaseModel):
-    model_type: Literal["logreg", "random_forest", "lightgbm"] = "lightgbm"
+    model_type: Literal["logreg", "random_forest", "lightgbm", "team_lightgbm", "team_saved"] = "lightgbm"
     name: Optional[str] = None
     params: Dict = {}
     val_start_week: int = Field(config.VAL_START_WEEK, ge=20, le=88)  # train weeks are 0..91
