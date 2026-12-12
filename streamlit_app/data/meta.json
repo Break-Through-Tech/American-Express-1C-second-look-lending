@@ -1,0 +1,50 @@
+{
+  "test_weeks": [
+    92,
+    107
+  ],
+  "gain_repaid": 2000,
+  "loss_default": 8000,
+  "primary_cutoff": 0.2,
+  "review_band": 0.02,
+  "ceiling": 0.12,
+  "primary": {
+    "run_id": "20261205-072428-044f",
+    "name": "Coach LightGBM (default)",
+    "model_name": "LightGBM",
+    "trees": 87,
+    "n_features": 53,
+    "thresholds": {
+      "established": 0.19,
+      "thin_file": 0.235
+    },
+    "calibration": "platt"
+  },
+  "second_look": {
+    "run_id": "20261205-071042-d6a8",
+    "name": "Our team model (saved)",
+    "model_name": "Team saved model (our notebook)",
+    "trees": 280,
+    "n_features": 55,
+    "thresholds": {
+      "established": 0.18,
+      "thin_file": 0.22
+    },
+    "calibration": "platt"
+  },
+  "second_look_calibrator": {
+    "segments": {
+      "established": {
+        "coef": 0.9890588354534123,
+        "intercept": -0.03248563218360713,
+        "drift_per_week": -2.5075161052816116e-05
+      },
+      "thin_file": {
+        "coef": 0.9219547001672154,
+        "intercept": -0.21156718030371127,
+        "drift_per_week": -0.00838274991023148
+      }
+    },
+    "validation_mean_week": 88.49923038237043
+  }
+}

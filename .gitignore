@@ -22,3 +22,6 @@ data/synth_home_credit
 
 # Notebook runs (rebuilt by notebooks/second_look_lending.ipynb)
 backend/artifacts_notebook/
+
+# Streamlit app environment
+streamlit_app/.venv/
