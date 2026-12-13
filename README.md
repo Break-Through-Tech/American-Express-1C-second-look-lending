@@ -1,6 +1,6 @@
 # Overview
 
-This project tests whether a second-look policy can reconsider initially declined applicants, especially those with thin credit files, using synthetic data and a time-based validation set. It compares a primary-only policy with a LightGBM second look, balancing simulated profit with inclusion among applicants who repay. In weeks 80–91, the evaluated policy reconsidered 11,220 applicants; versus primary-only, simulated profit rose from $92.148M to $95.948M and the inclusion gap narrowed from 37.93 to 16.66 percentage points. These are retrospective synthetic-data results, not real lending outcomes. See [Results](#results) for the separate $97.118M model result and limitations.
+This project tests whether a second-look policy can reconsider initially declined applicants, especially those with thin credit files, using synthetic data and a time-based validation set. We evaluated several promising models and second-look policies, then selected a stricter two-stage policy for its balance of simulated profit and inclusion. On validation weeks 80–91, it rescued 32,455 applicants, with $96.76M in simulated profit and a 14.05-percentage-point inclusion gap. These are retrospective results on synthetic data, not real lending outcomes. See Results for the separate $97.118M model result and further limitations.
 
 # Data
 
@@ -67,7 +67,7 @@ The following are validation results for weeks 80–91, not performance on the h
 |---|---|---|
 | Logistic regression baseline | ROC-AUC 0.759692; profit $92.206M; gap 37.784 pp | Current-code output from an isolated rerun of [notebooks/model_building/02_lightgbm.ipynb](notebooks/model_building/02_lightgbm.ipynb); also present in [results_valid_weeks_80_91.csv](notebooks/model_building/lightgbm/results/results_valid_weeks_80_91.csv). |
 | LightGBM + recency weighting + calibration| ROC-AUC 0.770477; profit $97.118M; gap 13.457 pp | Current-code output from the same isolated rerun; it matches [results_valid_weeks_80_91.csv](notebooks/model_building/lightgbm/results/results_valid_weeks_80_91.csv). |
-| **Two-stage LightGBM + calibration (Policy C)** | **Profit $95.948M; gap 16.665 pp; 11,220 rescued** | Saved output in [second_look_results_valid.csv](notebooks/model_building/artifacts/second_look_results_valid.csv), independently reproduced from the saved validation predictions using [policy_metrics.py](notebooks/model_building/policy_metrics.py). |
+| Two-stage LightGBM + calibration (Policy C) | Profit $95.948M; gap 16.665 pp; 11,220 rescued | Saved output in [second_look_results_valid.csv](notebooks/model_building/artifacts/second_look_results_valid.csv), independently reproduced from the saved validation predictions using [policy_metrics.py](notebooks/model_building/policy_metrics.py). |
 | **Two-stage, stricter stage 1 (12% / 20%)** | **Profit $96.76M; gap 14.05 pp; 32,498 rescued** | The 0.12 row of the stage-1 cutoff sweep in section 7 of [03_second_look.ipynb](notebooks/model_building/03_second_look.ipynb). Counts are worked out below. |
 | Policy E: LightGBM + calibration only | Profit $96.742M; gap 14.037 pp | Saved output in [second_look_results_valid.csv](notebooks/model_building/artifacts/second_look_results_valid.csv), independently reproduced from the saved validation predictions using [policy_metrics.py](notebooks/model_building/policy_metrics.py). |
 
@@ -84,6 +84,32 @@ s1 = val["pd_primary"] < 0.12
 rescued = ~s1 & (val["pd_lightgbm_calibrated"] < 0.20)
 print(s1.sum(), (~s1).sum(), rescued.sum())   # 55057 75384 32498
 ```
+The code above counts applicants through a two-stage approval process.
+
+s1 = val["pd_primary"] < 0.12
+
+The primary model predicts each applicant’s default risk.
+If the risk is below 12%, stage 1 approves them.
+True means stage 1 approved; False means stage 1 declined.
+~s1
+
+The ~ reverses the stage-1 result.
+It selects applicants declined by stage 1.
+rescued = ~s1 & (val["pd_lightgbm_calibrated"] < 0.20)
+
+Looks at applicants declined by stage 1.
+If LightGBM says their calibrated risk is below 20%, it approves them on the second look.
+These applicants are the “rescued” applicants.
+print(s1.sum(), (~s1).sum(), rescued.sum())
+
+Prints the number of stage-1 approvals.
+Prints the number rejected and sent to stage 2.
+Prints the number rescued by stage 2.
+The earlier comment describes one version of the results:
+55,057 stage-1 approvals
+75,384 stage-1 rejections
+32,498 applicants rescued
+
 
 **Historical result conflict:** [docs/hypertuning_presentation_notes.md](docs/hypertuning_presentation_notes.md) and [docs/hypertuning_technical_reference.md](docs/hypertuning_technical_reference.md) quote a teammate's earlier run as $96.838M profit and a 13.60 pp gap. The current results CSV has a different row at $96.838M: “LightGBM + recency weighting,” with a 14.596 pp gap. The documentation identifies the earlier figures as a separate teammate run, but its original output is not available here to independently verify the 13.60 pp value. These figures should not be treated as the same run.
 
@@ -98,7 +124,7 @@ print(s1.sum(), (~s1).sum(), rescued.sum())   # 55057 75384 32498
 
 | Name | GitHub handle | Contribution |
 |---|---|---|
-| Skylar Roberts | @skylar-ej-roberts | Base table EDA, missing values & outliers, Hypertuning (#3) |
+| Skylar Roberts | @skylar-ej-roberts | Base table EDA, missing values & outliers, hypertuning (#3) |
 | Dhyani Soni | @dhy-ani | Feature engineering (#6), data pipeline integration |
 | Sama Daham | @sama-daham | Categorical encoding & numeric scaling (#4), data processing for model building |
 | Jaahnvi Toolsidas | @jtoolsidas | Business understanding (#2), technical report |
